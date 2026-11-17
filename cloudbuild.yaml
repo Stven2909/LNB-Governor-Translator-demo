@@ -14,15 +14,20 @@
 #   - proyecto DEV:    proy-comercial-dev-lnb
 #   - region:          us-central1
 #   - Artifact Registry (Docker): cloud-run-source-deploy
-#   - SA de ejecucion: sa-run-agentes-dev-lnb@...
+#   - SA de ejecucion: sa-run-integracion-dev-lnb@... (WS) / sa-run-agentes-dev-lnb@... (agente)
 #   - Direct VPC:      vpc-comercial-dev-lnb-1 / subnet-comercial-dev-lnb-1
 #
-# PROYECTO DESTINO: _TARGET_PROJECT es donde se publica la imagen y donde se crean
-# los dos servicios Cloud Run. NO tiene que coincidir con el proyecto donde corre
-# el build: el pipeline pasa --project en cada comando gcloud run y arma la imagen
-# contra el Artifact Registry del destino. Sin eso, un trigger montado en otro
+# PROYECTO DESTINO: _TARGET_PROJECT es donde se crean los dos servicios Cloud Run y
+# NO tiene que coincidir con el proyecto donde corre el build: el pipeline pasa
+# --project en cada comando gcloud run. Sin eso, un trigger montado en otro
 # proyecto (por ejemplo shared-cicd-lnb) crea los servicios en el proyecto del
 # build, en verde y sin avisar.
+#
+# PROYECTO DE LA IMAGEN: _AR_PROJECT decide donde se publica la imagen y por
+# defecto sigue a _TARGET_PROJECT. Se separa porque puede haber un Artifact
+# Registry centralizado: con el trigger en shared-cicd-lnb, la imagen va a
+# _AR_PROJECT=shared-cicd-lnb con _AR_REPO=pagaduria-dev, mientras los servicios
+# siguen creandose en proy-comercial-dev-lnb.
 #
 # SECRETOS: este archivo NO contiene valores ni inventa nombres. Los secretos de
 # runtime se inyectan por REFERENCIA desde Secret Manager cuando el responsable
@@ -41,11 +46,20 @@
 substitutions:
   _REGION: us-central1
 
-  # Proyecto donde viven la imagen y los dos servicios. Es el unico lugar del
-  # pipeline que decide el destino. No se usa ${PROJECT_ID} para esto porque
-  # PROJECT_ID es el proyecto del BUILD, que puede ser otro (shared-cicd-lnb).
+  # Proyecto donde se crean los dos servicios. Es el unico lugar del pipeline que
+  # decide el destino. No se usa ${PROJECT_ID} para esto porque PROJECT_ID es el
+  # proyecto del BUILD, que puede ser otro (shared-cicd-lnb).
   _TARGET_PROJECT: proy-comercial-dev-lnb
 
+  # Proyecto del Artifact Registry donde se publica la imagen. Por defecto sigue
+  # al destino. Referenciar otra sustitucion dentro de un default requiere
+  # dynamicSubstitutions, que Cloud Build activa solo en builds por trigger: por
+  # eso esta declarado en options.
+  _AR_PROJECT: ${_TARGET_PROJECT}
+
+  # Repo de Artifact Registry. OJO: los dos valores van juntos. Con un registry
+  # centralizado (shared-cicd-lnb) el repo es pagaduria-dev; cloud-run-source-deploy
+  # es el de proy-comercial-dev-lnb.
   _AR_REPO: cloud-run-source-deploy
   _IMAGE: worker-poc
 
@@ -60,19 +74,20 @@ substitutions:
   # no tiene el permiso o cuando se redespliega el agente contra un WS existente.
   _WS_URL: ""
 
-  # Service accounts de ejecucion. Hoy los dos servicios comparten la SA de run del
-  # ambiente DEV para no meter un paso de IAM en el primer deploy: las SAs dedicadas
-  # todavia no existen y referenciarlas haria fallar el build.
+  # Service accounts de ejecucion. Las define el trigger, pero se dejan como
+  # default para que el archivo describa el estado acordado:
+  #   caso1-ws     -> sa-run-integracion-dev-lnb
+  #   caso1-agente -> sa-run-agentes-dev-lnb
   #
-  # Para el aislamiento definitivo (el agente con run.invoker SOLO sobre el WS):
-  #   gcloud iam service-accounts create sa-run-caso1-ws     --project=proy-comercial-dev-lnb
-  #   gcloud iam service-accounts create sa-run-caso1-agente --project=proy-comercial-dev-lnb
+  # La separacion no es cosmetica: en el Paso 2 el WS es el unico que lee Sybase,
+  # asi que es el unico que debe tener acceso al secreto de la clave.
+  #
+  # Falta del lado de Nube el binding que permite al agente llamar al WS. Sin el,
+  # el agente devuelve 502 en toda consulta aunque el WS este sano:
   #   gcloud run services add-iam-policy-binding caso1-ws \
-  #     --member=serviceAccount:sa-run-caso1-agente@proy-comercial-dev-lnb.iam.gserviceaccount.com \
-  #     --role=roles/run.invoker --region=us-central1
-  # y cambiar estas dos lineas por las SAs nuevas. No se hace aqui porque crear SAs
-  # es una accion de infraestructura, no de build.
-  _WS_RUN_SA: sa-run-agentes-dev-lnb@proy-comercial-dev-lnb.iam.gserviceaccount.com
+  #     --member=serviceAccount:sa-run-agentes-dev-lnb@proy-comercial-dev-lnb.iam.gserviceaccount.com \
+  #     --role=roles/run.invoker --region=us-central1 --project=proy-comercial-dev-lnb
+  _WS_RUN_SA: sa-run-integracion-dev-lnb@proy-comercial-dev-lnb.iam.gserviceaccount.com
   _AGENT_RUN_SA: sa-run-agentes-dev-lnb@proy-comercial-dev-lnb.iam.gserviceaccount.com
 
   _VPC: vpc-comercial-dev-lnb-1
@@ -134,18 +149,28 @@ substitutions:
 # en _TARGET_PROJECT, fijarla aca ataba el archivo a un solo proyecto: montada en
 # otro, el build fallaba al intentar actAs cruzado.
 #
-# La SA la define el trigger o la plantilla de CI. Esa cuenta necesita, sobre
-# _TARGET_PROJECT:
-#   - roles/artifactregistry.writer    push de la imagen
-#   - roles/run.admin                  crear y actualizar los servicios
+# La SA la define el trigger o la plantilla de CI (hoy shared-cicd-lnb-dev). Esa
+# cuenta necesita:
+#   - roles/artifactregistry.writer    push de la imagen en _AR_PROJECT
+#   - roles/run.admin                  crear y actualizar los servicios en _TARGET_PROJECT
 #   - roles/iam.serviceAccountUser     actAs sobre las SA de ejecucion
 #   - roles/logging.logWriter          (opcional) leer logs del deploy
 #
-# Si el trigger se crea en el mismo _TARGET_PROJECT, alcanza con otorgarle esos
-# roles a la SA por defecto de Cloud Build de ese proyecto.
+# Si _AR_PROJECT no es _TARGET_PROJECT, el que baja la imagen al desplegar no es
+# esta cuenta sino el agente de servicio de Cloud Run del proyecto destino:
+#   service-<PROJECT_NUMBER de _TARGET_PROJECT>@serverless-robot-prod.iam.gserviceaccount.com
+#   -> roles/artifactregistry.reader sobre el repo _AR_REPO de _AR_PROJECT
+# Sin ese binding el deploy falla al crear la revision aunque el push haya
+# funcionado, y el mensaje no siempre menciona permisos.
 
 options:
   logging: CLOUD_LOGGING_ONLY
+
+  # Necesario para que un default pueda referenciar otra sustitucion
+  # (_AR_PROJECT = ${_TARGET_PROJECT}). Los triggers lo activan solos; un
+  # "gcloud builds submit" manual, no. Sin esto, un build manual arma la ruta de
+  # la imagen con el texto literal ${_TARGET_PROJECT} y el push falla.
+  dynamicSubstitutions: true
 
 timeout: 1200s
 
@@ -173,21 +198,21 @@ steps:
     name: 'gcr.io/cloud-builders/docker'
     args:
       - build
-      - '--tag=${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
-      - '--tag=${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
+      - '--tag=${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
+      - '--tag=${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
       - '.'
 
   - id: push
     name: 'gcr.io/cloud-builders/docker'
     args:
       - push
-      - '${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
+      - '${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
 
   - id: push-latest
     name: 'gcr.io/cloud-builders/docker'
     args:
       - push
-      - '${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
+      - '${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
 
   # ---------------------------------------------------------------------------
   # 3) Servicio WS (rol E1: contrato de boletos de Carlos).
@@ -232,7 +257,7 @@ steps:
         fi
         gcloud run deploy '${_WS_SERVICE}' \
           --project='${_TARGET_PROJECT}' \
-          --image='${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
+          --image='${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
           --region='${_REGION}' \
           --platform=managed \
           --${_WS_AUTH_FLAG} \
@@ -283,7 +308,7 @@ steps:
         echo "WS_URL=$$WS_URL"
         gcloud run deploy '${_AGENT_SERVICE}' \
           --project='${_TARGET_PROJECT}' \
-          --image='${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
+          --image='${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
           --region='${_REGION}' \
           --platform=managed \
           --${_AGENT_AUTH_FLAG} \
