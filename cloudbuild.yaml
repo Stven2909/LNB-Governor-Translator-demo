@@ -42,6 +42,12 @@ substitutions:
   _WS_SERVICE: caso1-ws
   _AGENT_SERVICE: caso1-agente
 
+  # URL del WS que consume el agente. Vacio = se resuelve en el build con
+  # "gcloud run services describe" (requiere run.services.get para la cuenta de
+  # build). Si el trigger la fija, no se consulta la API: sirve cuando esa cuenta
+  # no tiene el permiso o cuando se redespliega el agente contra un WS existente.
+  _WS_URL: ""
+
   # Service accounts de ejecucion. Hoy los dos servicios comparten la SA de run del
   # ambiente DEV para no meter un paso de IAM en el primer deploy: las SAs dedicadas
   # todavia no existen y referenciarlas haria fallar el build.
@@ -192,10 +198,10 @@ steps:
   # ---------------------------------------------------------------------------
   # 4) Servicio agente (rol E3.2: consulta al WS y devuelve el resultado).
   #
-  #    La URL del WS no se conoce hasta el paso anterior, asi que se resuelve en
-  #    tiempo de build con "gcloud run services describe" y se inyecta como
-  #    APP_TICKET_AGENT_BASE_URL. Si el WS no expone URL, el build falla: un
-  #    agente desplegado apuntando a la nada solo produce 502.
+  #    La URL del WS se toma de _WS_URL si viene fijada; si esta vacia se resuelve
+  #    en tiempo de build con "gcloud run services describe" y se inyecta como
+  #    APP_TICKET_AGENT_BASE_URL. Si no hay URL por ninguna de las dos vias el
+  #    build falla: un agente desplegado apuntando a la nada solo produce 502.
   #
   #    APP_TICKET_AGENT_MODE=HTTP es lo que impide que el agente responda desde
   #    fixtures. Dejarlo en FIXTURE produciria un servicio que "funciona" sin
@@ -211,10 +217,13 @@ steps:
       - -c
       - |
         set -euo pipefail
-        WS_URL=$$(gcloud run services describe '${_WS_SERVICE}' \
-          --region='${_REGION}' --format='value(status.url)')
+        WS_URL='${_WS_URL}'
         if [ -z "$$WS_URL" ]; then
-          echo "ERROR: ${_WS_SERVICE} no expone URL; no se despliega el agente"
+          WS_URL=$$(gcloud run services describe '${_WS_SERVICE}' \
+            --region='${_REGION}' --format='value(status.url)')
+        fi
+        if [ -z "$$WS_URL" ]; then
+          echo "ERROR: ${_WS_SERVICE} no expone URL y no se paso _WS_URL; no se despliega el agente"
           exit 1
         fi
         echo "WS_URL=$$WS_URL"
