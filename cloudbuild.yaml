@@ -71,6 +71,11 @@ substitutions:
   # subred ya exista; se activa con la misma sustitucion cuando llegue el pool.
   _ENABLE_VPC: "false"
 
+  # Secreto de Secret Manager con la clave de solo lectura de Sybase (Paso 2).
+  # Vacio = no se monta ningun secreto. Se deja como sustitucion y no como texto
+  # fijo porque el nombre real lo define quien administra Sybase en LNB.
+  _SYBASE_SECRET_NAME: ""
+
   # Auth por servicio, no una bandera compartida: el estado final es WS privado y
   # agente alcanzable solo con ID token. Con una sola bandera, cerrar el WS cerraria
   # tambien la unica puerta de entrada del caso.
@@ -175,6 +180,11 @@ steps:
   #
   #    --min-instances=1 evita el cold start en la primera consulta: el agente
   #    aborta a los 15s y un arranque en frio del WS puede superarlo.
+  #
+  #    _SYBASE_SECRET_NAME vacio no monta secretos (Paso 1). Cuando IT LNB cree el
+  #    secreto, se pasa el nombre y la clave entra por referencia desde Secret
+  #    Manager, nunca por --set-env-vars: una clave en env var queda visible en la
+  #    revision para cualquiera con run.viewer.
   # ---------------------------------------------------------------------------
   - id: deploy-ws
     name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
@@ -186,6 +196,13 @@ steps:
         VPC_FLAGS=""
         if [ '${_ENABLE_VPC}' = "true" ]; then
           VPC_FLAGS="--network=${_VPC} --subnet=${_SUBNET} --vpc-egress=private-ranges-only"
+        fi
+        # Cloud Run valida que el secreto exista al crear la revision: referenciarlo
+        # antes de que IT LNB lo cree haria fallar el deploy. Con el nombre vacio no
+        # se agrega el flag y el Paso 1 sigue igual.
+        SECRET_FLAGS=""
+        if [ -n '${_SYBASE_SECRET_NAME}' ]; then
+          SECRET_FLAGS="--set-secrets=APP_SYBASE_TICKET_PASSWORD=${_SYBASE_SECRET_NAME}:latest"
         fi
         gcloud run deploy '${_WS_SERVICE}' \
           --image='${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
@@ -201,6 +218,7 @@ steps:
           --startup-probe=httpGet.path=/actuator/health/readiness,initialDelaySeconds=5,timeoutSeconds=3,periodSeconds=5,failureThreshold=12 \
           --set-env-vars='SPRING_PROFILES_ACTIVE=carlos,APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=true,APP_SYBASE_TICKET_PROVENANCE=SYNTHETIC,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER}' \
           $VPC_FLAGS \
+          $SECRET_FLAGS \
           --quiet
 
   # ---------------------------------------------------------------------------
