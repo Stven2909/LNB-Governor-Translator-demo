@@ -14,9 +14,15 @@
 #   - proyecto DEV:    proy-comercial-dev-lnb
 #   - region:          us-central1
 #   - Artifact Registry (Docker): cloud-run-source-deploy
-#   - SA de build:     sa-build-agentes-dev-lnb@...
 #   - SA de ejecucion: sa-run-agentes-dev-lnb@...
 #   - Direct VPC:      vpc-comercial-dev-lnb-1 / subnet-comercial-dev-lnb-1
+#
+# PROYECTO DESTINO: _TARGET_PROJECT es donde se publica la imagen y donde se crean
+# los dos servicios Cloud Run. NO tiene que coincidir con el proyecto donde corre
+# el build: el pipeline pasa --project en cada comando gcloud run y arma la imagen
+# contra el Artifact Registry del destino. Sin eso, un trigger montado en otro
+# proyecto (por ejemplo shared-cicd-lnb) crea los servicios en el proyecto del
+# build, en verde y sin avisar.
 #
 # SECRETOS: este archivo NO contiene valores ni inventa nombres. Los secretos de
 # runtime se inyectan por REFERENCIA desde Secret Manager cuando el responsable
@@ -34,6 +40,12 @@
 
 substitutions:
   _REGION: us-central1
+
+  # Proyecto donde viven la imagen y los dos servicios. Es el unico lugar del
+  # pipeline que decide el destino. No se usa ${PROJECT_ID} para esto porque
+  # PROJECT_ID es el proyecto del BUILD, que puede ser otro (shared-cicd-lnb).
+  _TARGET_PROJECT: proy-comercial-dev-lnb
+
   _AR_REPO: cloud-run-source-deploy
   _IMAGE: worker-poc
 
@@ -115,8 +127,22 @@ substitutions:
   _LOG_LEVEL_ROOT: INFO
   _LOG_LEVEL_WORKER: INFO
 
-# La SA de build publica en Artifact Registry y despliega segun AMBIENTE_DEV_LNB.md.
-serviceAccount: 'projects/proy-comercial-dev-lnb/serviceAccounts/sa-build-agentes-dev-lnb@proy-comercial-dev-lnb.iam.gserviceaccount.com'
+# IDENTIDAD DEL BUILD: este archivo NO fija serviceAccount.
+#
+# Cloud Build exige que la SA de usuario pertenezca al proyecto donde corre el
+# build. Como el trigger puede vivir en shared-cicd-lnb y los servicios se crean
+# en _TARGET_PROJECT, fijarla aca ataba el archivo a un solo proyecto: montada en
+# otro, el build fallaba al intentar actAs cruzado.
+#
+# La SA la define el trigger o la plantilla de CI. Esa cuenta necesita, sobre
+# _TARGET_PROJECT:
+#   - roles/artifactregistry.writer    push de la imagen
+#   - roles/run.admin                  crear y actualizar los servicios
+#   - roles/iam.serviceAccountUser     actAs sobre las SA de ejecucion
+#   - roles/logging.logWriter          (opcional) leer logs del deploy
+#
+# Si el trigger se crea en el mismo _TARGET_PROJECT, alcanza con otorgarle esos
+# roles a la SA por defecto de Cloud Build de ese proyecto.
 
 options:
   logging: CLOUD_LOGGING_ONLY
@@ -147,21 +173,21 @@ steps:
     name: 'gcr.io/cloud-builders/docker'
     args:
       - build
-      - '--tag=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
-      - '--tag=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:latest'
+      - '--tag=${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
+      - '--tag=${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
       - '.'
 
   - id: push
     name: 'gcr.io/cloud-builders/docker'
     args:
       - push
-      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
+      - '${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}'
 
   - id: push-latest
     name: 'gcr.io/cloud-builders/docker'
     args:
       - push
-      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:latest'
+      - '${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:latest'
 
   # ---------------------------------------------------------------------------
   # 3) Servicio WS (rol E1: contrato de boletos de Carlos).
@@ -205,7 +231,8 @@ steps:
           SECRET_FLAGS="--set-secrets=APP_SYBASE_TICKET_PASSWORD=${_SYBASE_SECRET_NAME}:latest"
         fi
         gcloud run deploy '${_WS_SERVICE}' \
-          --image='${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
+          --project='${_TARGET_PROJECT}' \
+          --image='${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
           --region='${_REGION}' \
           --platform=managed \
           --${_WS_AUTH_FLAG} \
@@ -246,6 +273,7 @@ steps:
         WS_URL='${_WS_URL}'
         if [ -z "$$WS_URL" ]; then
           WS_URL=$$(gcloud run services describe '${_WS_SERVICE}' \
+            --project='${_TARGET_PROJECT}' \
             --region='${_REGION}' --format='value(status.url)')
         fi
         if [ -z "$$WS_URL" ]; then
@@ -254,7 +282,8 @@ steps:
         fi
         echo "WS_URL=$$WS_URL"
         gcloud run deploy '${_AGENT_SERVICE}' \
-          --image='${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
+          --project='${_TARGET_PROJECT}' \
+          --image='${_REGION}-docker.pkg.dev/${_TARGET_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
           --region='${_REGION}' \
           --platform=managed \
           --${_AGENT_AUTH_FLAG} \
@@ -280,6 +309,8 @@ steps:
         set -euo pipefail
         for s in '${_WS_SERVICE}' '${_AGENT_SERVICE}'; do
           echo "=== $$s ==="
-          gcloud run services describe "$$s" --region='${_REGION}' \
+          gcloud run services describe "$$s" \
+            --project='${_TARGET_PROJECT}' \
+            --region='${_REGION}' \
             --format='value(status.url,status.latestReadyRevisionName)'
         done
