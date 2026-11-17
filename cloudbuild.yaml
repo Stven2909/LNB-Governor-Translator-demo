@@ -3,7 +3,7 @@
 #
 # Un solo artefacto, dos servicios Cloud Run:
 #   caso1-ws     -> perfil "carlos", semilla activa, Sybase apagado
-#   caso1-agente -> modo HTTP, apunta al WS por su URL publica
+#   caso1-agente -> modo HTTP, apunta al WS por su URL con ID token
 #
 # El WS NO depende de Sybase para arrancar: en modo semilla sirve el contrato
 # completo con provenance=SYNTHETIC y /status reporta poolActive=false. Por eso
@@ -72,25 +72,33 @@ substitutions:
   _ENABLE_VPC: "false"
 
   # Auth por servicio, no una bandera compartida: el estado final es WS privado y
-  # agente alcanzable por Equipo 2. Con una sola bandera, cerrar el WS cerraria
+  # agente alcanzable solo con ID token. Con una sola bandera, cerrar el WS cerraria
   # tambien la unica puerta de entrada del caso.
   #
-  # Para cerrar el WS (etapa 3 del cambio B) hay que mover las DOS a la vez:
-  #   _WS_AUTH_FLAG:      no-allow-unauthenticated
-  #   _AGENT_AUTH_TO_WS:  "true"
+  # Los defaults SON el estado final (opcion A de Nube): los dos servicios privados
+  # y el agente autenticando contra el WS. No se abren por defecto ni siquiera para
+  # la demo: un build que se olvide una sustitucion queda seguro, no expuesto.
+  #
+  # Cerrar el WS sin activar el token no es una opcion: el agente recibe 401/403 y
+  # devuelve 502 sin dato. Por eso las tres banderas se mueven juntas.
+  #
   # El agente toma el ID token del metadata server y su audiencia es la URL del WS
-  # (auth-audience vacia => base-url). Ademas, la SA del agente necesita
-  # roles/run.invoker sobre caso1-ws (comando en el bloque de SAs de arriba).
-  # Si se cierra el WS sin activar el token, el agente recibe 403 y no hay dato.
-  _WS_AUTH_FLAG: allow-unauthenticated
-  _AGENT_AUTH_FLAG: allow-unauthenticated
-  _AGENT_AUTH_TO_WS: "false"
+  # (auth-audience vacia => base-url). La SA del agente necesita roles/run.invoker
+  # sobre caso1-ws (comando en el bloque de SAs de arriba).
+  #
+  # Solo para una ventana de diagnostico local se abren las tres:
+  #   _WS_AUTH_FLAG:       allow-unauthenticated
+  #   _AGENT_AUTH_FLAG:    allow-unauthenticated
+  #   _AGENT_AUTH_TO_WS:   "false"
+  _WS_AUTH_FLAG: no-allow-unauthenticated
+  _AGENT_AUTH_FLAG: no-allow-unauthenticated
+  _AGENT_AUTH_TO_WS: "true"
 
-  # Techo de instancias durante la ventana publica: limite de costo y de abuso.
+  # Techo de instancias: limite de costo y de abuso.
   _MAX_INSTANCES: "2"
 
   # Actuator acotado. application.properties expone health,info,metrics; en un
-  # servicio publico /actuator/metrics no aporta y si revela informacion operativa.
+  # servicio expuesto /actuator/metrics no aporta y si revela informacion operativa.
   # Se deja solo health, que es lo que necesita la sonda: /actuator/health/readiness
   # cuelga de ese endpoint, asi que el startup probe sigue funcionando.
   _ACTUATOR_EXPOSURE: health
