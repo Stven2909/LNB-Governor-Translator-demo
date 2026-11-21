@@ -141,6 +141,10 @@ substitutions:
   _TICKET_AGENT_PROVENANCE: SYNTHETIC
   _LOG_LEVEL_ROOT: INFO
   _LOG_LEVEL_WORKER: INFO
+  # Fuente sintetica temporal del WS: Apps Script de JD mientras no exista VPN a Sybase.
+  # Solo se inyecta en el paso deploy-ws; el agente sigue hablando HTTP contra el WS.
+  _TICKET_SOURCE: APPS_SCRIPT
+  _SYNTHETIC_TICKET_URL: 'https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec'
 
 # IDENTIDAD DEL BUILD: este archivo NO fija serviceAccount.
 #
@@ -268,7 +272,7 @@ steps:
           --timeout=60s \
           --labels=caso=caso1,rol=ws,build=${BUILD_ID} \
           --startup-probe=httpGet.path=/actuator/health/readiness,initialDelaySeconds=5,timeoutSeconds=3,periodSeconds=5,failureThreshold=12 \
-          --set-env-vars='SPRING_PROFILES_ACTIVE=carlos,APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=true,APP_SYBASE_TICKET_PROVENANCE=SYNTHETIC,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER}' \
+          --set-env-vars='SPRING_PROFILES_ACTIVE=carlos,APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=true,APP_SYBASE_TICKET_PROVENANCE=SYNTHETIC,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER},APP_TICKET_SOURCE=${_TICKET_SOURCE},APP_TICKET_APPS_SCRIPT_URL=${_SYNTHETIC_TICKET_URL}' \
           $$VPC_FLAGS \
           $$SECRET_FLAGS \
           --quiet
