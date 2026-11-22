@@ -2,13 +2,15 @@
 # Cloud Build del Worker LNB — Caso 1 (agente de boleto + WS de tickets)
 #
 # Un solo artefacto, dos servicios Cloud Run:
-#   caso1-ws     -> perfil "carlos", semilla activa, Sybase apagado
+#   caso1-ws     -> perfil "carlos", fuente Apps Script sintetica, Sybase apagado
 #   caso1-agente -> modo HTTP, apunta al WS por su URL con ID token
 #
-# El WS NO depende de Sybase para arrancar: en modo semilla sirve el contrato
-# completo con provenance=SYNTHETIC y /status reporta poolActive=false. Por eso
-# se puede desplegar y demostrar la ruta completa en Cloud Run antes de tener
-# jconn4, IAM y credenciales de solo lectura.
+# El WS NO depende de Sybase para arrancar: con APP_TICKET_SOURCE=APPS_SCRIPT
+# sirve el contrato completo desde la fuente sintetica de JD, con
+# provenance=SYNTHETIC y source=SEED, y /status declara la fuente activa. Si
+# APP_TICKET_SOURCE se omite, el fallback es la semilla LNB (tambien SYNTHETIC).
+# Por eso se puede desplegar y demostrar la ruta completa en Cloud Run antes de
+# tener jconn4, IAM y credenciales de solo lectura.
 #
 # Valores de infraestructura tomados de lnb-docs/AMBIENTE_DEV_LNB.md:
 #   - proyecto DEV:    proy-comercial-dev-lnb
@@ -226,8 +228,9 @@ steps:
   #
   #    APP_SYBASE_TICKET_ENABLED=false es OBLIGATORIO y no un descuido: el perfil
   #    "carlos" trae enabled=true por defecto, y sin jconn4 en la imagen el pool
-  #    falla al inicializar y el servicio entra en crashloop. Con la bandera en
-  #    false el WS arranca en modo semilla y lo declara en /status.
+  #    falla al inicializar y el servicio entra en crashloop. La fuente efectiva
+  #    la decide APP_TICKET_SOURCE: APPS_SCRIPT en esta fase; si se omite, el
+  #    orden es Sybase (si enabled) y luego semilla. /status declara la activa.
   #
   #    El resto de los componentes (Governor, ingest, store, reporter) quedan en
   #    sus defaults MOCK/MEMORY de application.properties: no forman parte del
