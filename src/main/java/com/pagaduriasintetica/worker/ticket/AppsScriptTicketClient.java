@@ -29,6 +29,12 @@ public class AppsScriptTicketClient {
 
     private static final Logger log = LoggerFactory.getLogger(AppsScriptTicketClient.class);
     public static final String DATABASE_SOURCE_LABEL = "Google Apps Script LNB DEV";
+    /**
+     * El contrato E1 del agente solo admite {@code source} SYBASE o SEED: un tercer valor se
+     * rechaza como respuesta invalida. Apps Script es sintetico, asi que se declara SEED con
+     * provenance SYNTHETIC y se identifica en {@code databaseSource} y en los logs.
+     */
+    public static final String SYNTHETIC_SOURCE = "SEED";
 
     private final RestClient restClient;
     private final AppsScriptTicketProperties properties;
@@ -124,7 +130,7 @@ public class AppsScriptTicketClient {
             return TicketLookupResponse.notFound(
                     key.ticketNumber(),
                     "SYNTHETIC",
-                    TicketSource.APPS_SCRIPT.name(),
+                    SYNTHETIC_SOURCE,
                     DATABASE_SOURCE_LABEL
             );
         }
@@ -137,7 +143,7 @@ public class AppsScriptTicketClient {
                     key.ticketNumber(),
                     response.collectionStatus(),
                     "SYNTHETIC",
-                    TicketSource.APPS_SCRIPT.name(),
+                    SYNTHETIC_SOURCE,
                     DATABASE_SOURCE_LABEL
             );
         }
@@ -158,7 +164,7 @@ public class AppsScriptTicketClient {
                 category,
                 response.collectionStatus(),
                 "SYNTHETIC",
-                TicketSource.APPS_SCRIPT.name(),
+                SYNTHETIC_SOURCE,
                 DATABASE_SOURCE_LABEL
         );
     }

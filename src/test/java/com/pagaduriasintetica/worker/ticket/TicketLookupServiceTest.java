@@ -25,7 +25,7 @@ class TicketLookupServiceTest {
 
         TicketKey key = new TicketKey("LOTRA", "QA26-1102", "9911022000001", null, null);
         TicketLookupResponse expected = TicketLookupResponse.winner(
-                "9911022000001", "100.00", "USD", "CASH", "UNPAID", "SYNTHETIC", "APPS_SCRIPT", "Google Apps Script LNB DEV"
+                "9911022000001", "100.00", "USD", "CASH", "UNPAID", "SYNTHETIC", "SEED", "Google Apps Script LNB DEV"
         );
         when(client.findTicket(key, "corr-test-123")).thenReturn(expected);
 

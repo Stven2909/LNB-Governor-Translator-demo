@@ -36,7 +36,7 @@ class AppsScriptTicketClientTest {
     }
 
     @Test
-    @DisplayName("Caso 1: LOTRA ganador con premio $100.00 USD, UNPAID, SYNTHETIC, APPS_SCRIPT")
+    @DisplayName("Caso 1: LOTRA ganador con premio $100.00 USD, UNPAID, SYNTHETIC, SEED")
     void caso1_lotraGanador100UsdUnpaid() {
         TicketKey key = new TicketKey("LOTRA", "QA26-1102", "9911022000001", null, null);
 
@@ -76,12 +76,12 @@ class AppsScriptTicketClientTest {
         assertEquals("CASH", res.prize().category());
         assertEquals("UNPAID", res.collectionStatus());
         assertEquals("SYNTHETIC", res.provenance());
-        assertEquals("APPS_SCRIPT", res.source());
+        assertEquals("SEED", res.source());
         assertEquals(AppsScriptTicketClient.DATABASE_SOURCE_LABEL, res.databaseSource());
     }
 
     @Test
-    @DisplayName("Caso 2: LOTIN ganador con premio $50.00 USD, UNPAID, SYNTHETIC, APPS_SCRIPT")
+    @DisplayName("Caso 2: LOTIN ganador con premio $50.00 USD, UNPAID, SYNTHETIC, SEED")
     void caso2_lotinGanador50UsdUnpaid() {
         TicketKey key = new TicketKey("LOTIN", "QB26-1102", "9911022000002", null, null);
 
@@ -117,7 +117,7 @@ class AppsScriptTicketClientTest {
         assertEquals("50.00", res.prize().amount());
         assertEquals("UNPAID", res.collectionStatus());
         assertEquals("SYNTHETIC", res.provenance());
-        assertEquals("APPS_SCRIPT", res.source());
+        assertEquals("SEED", res.source());
     }
 
     @Test
@@ -152,7 +152,7 @@ class AppsScriptTicketClientTest {
         assertTrue(res.awarded());
         assertEquals("120.00", res.prize().amount());
         assertEquals("PAID", res.collectionStatus());
-        assertEquals("APPS_SCRIPT", res.source());
+        assertEquals("SEED", res.source());
     }
 
     @Test
@@ -185,7 +185,7 @@ class AppsScriptTicketClientTest {
         assertNull(res.prize());
         assertNull(res.collectionStatus());
         assertEquals("SYNTHETIC", res.provenance());
-        assertEquals("APPS_SCRIPT", res.source());
+        assertEquals("SEED", res.source());
     }
 
     @Test
@@ -218,7 +218,7 @@ class AppsScriptTicketClientTest {
         assertNull(res.prize());
         assertNull(res.collectionStatus());
         assertEquals("SYNTHETIC", res.provenance());
-        assertEquals("APPS_SCRIPT", res.source());
+        assertEquals("SEED", res.source());
     }
 
     @Test
