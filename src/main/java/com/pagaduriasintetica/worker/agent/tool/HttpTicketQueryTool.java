@@ -161,10 +161,12 @@ public class HttpTicketQueryTool implements TicketQueryTool {
                                 + "app.ticket-agent.auth-enabled y la audiencia del ID token", e);
             }
             // El estado del WS es informacion de negocio, no un detalle de transporte: 503
-            // significa "no pude consultar" y 502 "el dato es inconsistente". Pero el codigo
-            // del cuerpo es el que autoriza a afirmar la causa: un 503 de un proxy no es
-            // DATABASE_UNAVAILABLE, y un 502 sin DATA_INTEGRITY_ERROR no es una inconsistencia
-            // confirmada. Si el codigo no coincide, se conserva el estado con un codigo generico.
+            // significa "no pude consultar", 502 "el dato es inconsistente" y 504 "el WS agoto
+            // su propio timeout contra su upstream". Pero el codigo del cuerpo es el que autoriza
+            // a afirmar la causa: un 503 de un proxy no es DATABASE_UNAVAILABLE, un 502 sin
+            // DATA_INTEGRITY_ERROR no es una inconsistencia confirmada, y un 504 de la plataforma
+            // (Cloud Run cortando el WS) no es un timeout de negocio. Si el codigo no coincide,
+            // se conserva el estado con un codigo generico.
             String code = errorCode(e.getResponseBodyAsString());
             String detail = status + (StringUtils.hasText(code) ? " " + code : "");
             if (status == 503) {
@@ -181,6 +183,13 @@ public class HttpTicketQueryTool implements TicketQueryTool {
                             "WS de tickets reporta inconsistencia de datos (" + detail + ")", e);
                 }
                 throw new TicketWsException("Error WS: " + detail, e);
+            }
+            if (status == 504 && "WS_TIMEOUT".equals(code)) {
+                // El WS corto su llamada contra su upstream (hoy, el Apps Script; manana, Sybase).
+                // Se distingue del timeout del propio agente contra el WS por el mensaje: mismo
+                // status y mismo code, salto distinto.
+                throw new TicketTimeoutException(
+                        "Timeout del WS contra su upstream (" + detail + ")", e);
             }
             throw new TicketWsException("Error WS: " + e.getStatusCode(), e);
         } catch (ResourceAccessException e) {

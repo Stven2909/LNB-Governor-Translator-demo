@@ -114,7 +114,7 @@ los campos inválidos.
 | 502 | `DATA_INTEGRITY_ERROR` | el WS reportó 502 `DATA_INTEGRITY_ERROR` |
 | 503 | `DATABASE_UNAVAILABLE` | el WS reportó 503 `DATABASE_UNAVAILABLE` |
 | 503 | `WS_ERROR` | 503 del WS sin causa declarada |
-| 504 | `WS_TIMEOUT` | el agente cortó a los 15 s (`APP_TICKET_AGENT_TIMEOUT`) |
+| 504 | `WS_TIMEOUT` | el agente cortó a los 15 s (`APP_TICKET_AGENT_TIMEOUT`), o el WS reportó 504 `WS_TIMEOUT` porque agotó su propio timeout contra su upstream (hoy Apps Script, mañana Sybase). El `message` indica cuál de los dos saltos |
 
 Un 500 no forma parte del contrato: si aparece es un error no clasificado y no
 debe interpretarse como dato.
@@ -144,6 +144,8 @@ arranque exige `APP_TICKET_AGENT_SOURCE=SYBASE`.
 | no encontrado | 200 `NOT_FOUND`, sin `prize` | `no_encontrado_devuelve_200_sin_premio` |
 | entrada inválida | 400 `INVALID_INPUT` + `errors[]` | `entrada_invalida_devuelve_400` |
 | timeout del WS | 504 `WS_TIMEOUT` | `timeout_del_ws_devuelve_504`, `TicketAgentTest.caso7` |
+| timeout del WS contra su upstream | 504 `WS_TIMEOUT` (mismo `code`, `message` distinto) | `error_504_con_code_ws_timeout_se_preserva_como_timeout_del_ws` |
+| 504 sin `code` del contrato | 502 `WS_ERROR` | `error_504_sin_code_no_se_disfraza_de_timeout_de_negocio`, `error_504_con_otro_code_se_reporta_como_ws_error` |
 | respuesta inconsistente | 502 `INVALID_RESPONSE` | `respuesta_inconsistente_devuelve_502`, `caso8` |
 | BD no disponible | 503 `DATABASE_UNAVAILABLE` | `database_unavailable_del_ws_devuelve_503_y_conserva_el_codigo` |
 | WS 503 sin causa | 503 `WS_ERROR` | `ws_unavailable_sin_causa_declarada_devuelve_503...` |

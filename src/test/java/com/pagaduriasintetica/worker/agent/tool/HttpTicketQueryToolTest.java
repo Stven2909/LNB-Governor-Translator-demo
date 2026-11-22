@@ -334,6 +334,47 @@ class HttpTicketQueryToolTest {
     }
 
     @Test
+    void error_504_con_code_ws_timeout_se_preserva_como_timeout_del_ws() throws Exception {
+        // El WS agoto su timeout contra su upstream y lo declara con code=WS_TIMEOUT:
+        // el agente debe propagar 504 WS_TIMEOUT, no degradarlo a 502 WS_ERROR.
+        try (MockTicketWsServer ws = new MockTicketWsServer().respond(
+                504, "{\"code\":\"WS_TIMEOUT\",\"message\":\"Timeout al consultar Apps Script\"}")) {
+            TicketTimeoutException error = assertThrows(TicketTimeoutException.class,
+                    () -> tool(props(ws.baseUrl(), "2s")).query(KEY, "req-504"));
+
+            assertTrue(error.getMessage().contains("504"));
+            assertTrue(error.getMessage().contains("WS_TIMEOUT"));
+            assertTrue(error.getMessage().contains("upstream"),
+                    "el mensaje debe distinguir este salto del timeout del agente contra el WS");
+        }
+    }
+
+    @Test
+    void error_504_sin_code_no_se_disfraza_de_timeout_de_negocio() throws Exception {
+        // Un 504 de la plataforma (Cloud Run cortando el WS) no trae el code del contrato:
+        // no autoriza a afirmar WS_TIMEOUT.
+        try (MockTicketWsServer ws = new MockTicketWsServer().respond(504, "")) {
+            RuntimeException error = assertThrows(TicketWsException.class,
+                    () -> tool(props(ws.baseUrl(), "2s")).query(KEY, "req-504-vacio"));
+
+            assertFalse(error instanceof TicketTimeoutException);
+            assertTrue(error.getMessage().contains("504"));
+        }
+    }
+
+    @Test
+    void error_504_con_otro_code_se_reporta_como_ws_error() throws Exception {
+        try (MockTicketWsServer ws = new MockTicketWsServer().respond(
+                504, "{\"code\":\"UPSTREAM_TIMEOUT\",\"message\":\"proxy\"}")) {
+            RuntimeException error = assertThrows(TicketWsException.class,
+                    () -> tool(props(ws.baseUrl(), "2s")).query(KEY, "req-504-otro"));
+
+            assertFalse(error instanceof TicketTimeoutException);
+            assertTrue(error.getMessage().contains("504"));
+        }
+    }
+
+    @Test
     void timeout_de_lectura_se_reporta_como_timeout() throws Exception {
         // MOCK: el WS simulado tarda mas que app.ticket-agent.timeout.
         try (MockTicketWsServer ws = new MockTicketWsServer()
