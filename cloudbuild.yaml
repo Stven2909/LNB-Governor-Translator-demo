@@ -146,7 +146,7 @@ substitutions:
   # Fuente sintetica temporal del WS: Apps Script de JD mientras no exista VPN a Sybase.
   # Solo se inyecta en el paso deploy-ws; el agente sigue hablando HTTP contra el WS.
   _TICKET_SOURCE: APPS_SCRIPT
-  _SYNTHETIC_TICKET_URL: 'https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec'
+  _SYNTHETIC_TICKET_URL: 'https://script.google.com/macros/s/AKfycbzIkO_rXffghGamKeW_Oe4lKTd_trKG-8YkTWoKz0-KASj4p8T1hYrqOapuCNzqBBue/exec'
 
 # IDENTIDAD DEL BUILD: este archivo NO fija serviceAccount.
 #

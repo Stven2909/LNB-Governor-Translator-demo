@@ -30,7 +30,7 @@ public class AppsScriptTicketProperties {
     }
 
     public static class AppsScriptConfig {
-        private String url = "https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec";
+        private String url = "https://script.google.com/macros/s/AKfycbzIkO_rXffghGamKeW_Oe4lKTd_trKG-8YkTWoKz0-KASj4p8T1hYrqOapuCNzqBBue/exec";
         private Duration connectTimeout = Duration.ofSeconds(3);
         private Duration readTimeout = Duration.ofSeconds(8);
 
