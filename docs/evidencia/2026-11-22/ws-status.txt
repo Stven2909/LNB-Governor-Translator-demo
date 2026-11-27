@@ -1,0 +1,31 @@
+TRANSCRIPCION — GET /api/v1/tickets/status (caso1-ws)
+=============================================================================
+Comando:
+  gcloud run services proxy caso1-ws --project=proy-comercial-dev-lnb ^
+    --region=us-central1 --port=18081
+  Invoke-RestMethod http://localhost:18081/api/v1/tickets/status | ConvertTo-Json -Depth 6
+
+Ejecutado: 2026-11-22T01:10:34Z (UTC) sobre la revision caso1-ws-00002-5h8
+Nota: en el campo lastError, "configuraciÃ³n" es la codificacion de consola de
+PowerShell 5.1 mostrando el caracter "o" con tilde; no altera el valor JSON.
+
+Salida literal:
+-----------------------------------------------------------------------------
+{
+    "ticketSource":  "APPS_SCRIPT",
+    "appsScriptUrl":  "https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec",
+    "databaseSource":  "Google Apps Script LNB DEV",
+    "poolActive":  false,
+    "seedEnabled":  true,
+    "lastError":  "Sybase JDBC deshabilitado por configuraciÃ³n (app.sybase.ticket.enabled=false)",
+    "lastQueryError":  null,
+    "lastCheck":  "2026-11-22T01:10:34.327580416Z"
+}
+
+Lectura:
+  - ticketSource=APPS_SCRIPT  -> la fuente efectiva es la de JD, no la semilla LNB.
+  - appsScriptUrl            -> coincide con la inyectada por cloudbuild.yaml.
+  - poolActive=false         -> Sybase apagado a proposito (Paso 2 pendiente).
+  - seedEnabled=true         -> inerte: APP_TICKET_SOURCE=APPS_SCRIPT tiene prioridad.
+  - lastError                -> mensaje de Sybase deshabilitado; esperado en esta fase.
+  - lastQueryError=null      -> ninguna consulta fallo.

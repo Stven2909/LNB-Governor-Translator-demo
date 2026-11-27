@@ -1,0 +1,40 @@
+TRANSCRIPCION — 5 casos por el agente (cadena agente -> WS)
+=============================================================================
+Entrada: POST http://localhost:18082/api/v1/agent/ticket-query (proxy a caso1-agente)
+Draw: QA26-1102
+Ejecutado: 2026-11-22T01:16:55Z - 01:17:01Z (UTC)
+Revision: caso1-agente-00002-mgd
+
+Funcion usada:
+  function Invoke-Agent {
+    param($Lot,$Draw,$Tkt,$Corr)
+    $body  = @{ ticket = @{ lotteryCode=$Lot; drawNumber=$Draw; ticketNumber=$Tkt } } |
+               ConvertTo-Json -Compress -Depth 4
+    $bytes = [Text.Encoding]::UTF8.GetBytes($body)
+    $r = Invoke-WebRequest -Uri 'http://localhost:18082/api/v1/agent/ticket-query' -Method Post `
+          -Body $bytes -ContentType 'application/json; charset=utf-8' `
+          -Headers @{ 'X-Correlation-Id'=$Corr } -UseBasicParsing
+    $b = $r.Content | ConvertFrom-Json
+    [pscustomobject]@{
+      corr=$Corr; http=[int]$r.StatusCode; traceId=$b.traceId; result=$b.result
+      monto=$b.prize.amount; cobro=$b.collectionStatus
+      prov=$b.provenance; source=$b.source
+    }
+  }
+
+Salida literal:
+-----------------------------------------------------------------------------
+corr            http traceId         result      monto  cobro  prov      source
+----            ---- -------         ------      -----  -----  ----      ------
+corr-be-e2e-001  200 corr-be-e2e-001 FOUND       100.00 UNPAID SYNTHETIC SEED
+corr-be-e2e-002  200 corr-be-e2e-002 FOUND       50.00  UNPAID SYNTHETIC SEED
+corr-be-e2e-003  200 corr-be-e2e-003 FOUND       120.00 PAID   SYNTHETIC SEED
+corr-be-e2e-004  200 corr-be-e2e-004 NOT_AWARDED               SYNTHETIC SEED
+corr-be-e2e-005  200 corr-be-e2e-005 NOT_FOUND                 SYNTHETIC SEED
+
+Lectura:
+  - 5/5 HTTP 200 y traceId == X-Correlation-Id enviado.
+  - Mismos montos y estados que la tabla del WS: el agente no resolvio por su
+    cuenta ni altero el resultado.
+  - 004/005 sin prize ni collectionStatus, igual que el WS.
+  - Provenance=SYNTHETIC y source=SEED en los 5.

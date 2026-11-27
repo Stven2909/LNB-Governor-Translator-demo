@@ -1,0 +1,13 @@
+﻿
+corr           caso                                        ws_http ws_found ws_award monto  cobro  agente      gw         resultado
+----           ----                                        ------- -------- -------- -----  -----  ------      --         ---------
+corr-be-qa-001 premiado, cobro pendiente                       200     True     True 100.00 UNPAID FOUND       (no usado) PASS     
+corr-be-qa-002 premiado, cobro pendiente                       200     True     True 50.00  UNPAID FOUND       (no usado) PASS     
+corr-be-qa-003 premiado y ya cobrado                           200     True     True 120.00 PAID   FOUND       (no usado) PASS     
+corr-be-qa-004 existe sin premio                               200     True    False               NOT_AWARDED (no usado) PASS     
+corr-be-qa-005 no existe en la fuente                          200    False    False               NOT_FOUND   (no usado) PASS     
+corr-be-qa-006 negativo: la semilla LNB ya no responde         200    False    False               NOT_FOUND   (no usado) PASS     
+corr-be-qa-007 borde: codigo con tilde normalizado a LOTIN     200     True     True 50.00  UNPAID FOUND       (no usado) PASS     
+
+
+

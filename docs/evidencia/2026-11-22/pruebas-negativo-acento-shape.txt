@@ -1,0 +1,66 @@
+TRANSCRIPCION — negativo, acento y forma del JSON
+=============================================================================
+Ejecutado: 2026-11-22T01:17:52Z - 01:18:08Z (UTC)
+Entrada: POST http://localhost:18082/api/v1/agent/ticket-query (caso1-agente-00002-mgd)
+
+1) NEGATIVO — boleto del universo LNB (semilla) contra la fuente Apps Script
+-----------------------------------------------------------------------------
+Comando:
+  Invoke-Agent 'LNB' '2026-10-15' '0012345678' 'corr-be-neg-001' | Format-List
+
+Salida:
+  corr    : corr-be-neg-001
+  http    : 200
+  traceId : corr-be-neg-001
+  result  : NOT_FOUND
+  monto   :
+  cobro   :
+  prov    : SYNTHETIC
+  source  : SEED
+
+Lectura: si el WS siguiera sirviendo la semilla LNB, este boleto devolveria
+FOUND 50.00. Devuelve NOT_FOUND, por lo tanto la fuente activa es Apps Script.
+
+2) BORDE — codigo de loteria con tilde
+-----------------------------------------------------------------------------
+Comando:
+  Invoke-Agent 'LOTÍN' 'QA26-1102' '9911022000002' 'corr-be-acc-001' | Format-List
+
+Salida:
+  corr    : corr-be-acc-001
+  http    : 200
+  traceId : corr-be-acc-001
+  result  : FOUND
+  monto   : 50.00
+  cobro   : UNPAID
+  prov    : SYNTHETIC
+  source  : SEED
+
+Lectura: mismo resultado que el caso 002 enviado con 'LOTIN' sin tilde.
+El WS normaliza antes de llamar al upstream (ver logs-ws.txt):
+  [correlationId=corr-be-acc-001] normalizado LOT?N -> LOTIN para upstream
+El caracter "?" es la codificacion del stdout del contenedor; el valor enviado
+al upstream fue LOTIN y el boleto se encontro.
+
+3) FORMA DEL JSON — caso encontrado sin premio
+-----------------------------------------------------------------------------
+Comando:
+  $body = @{ ticket = @{ lotteryCode='LOTIN'; drawNumber='QA26-1102'; ticketNumber='9911022000004' } } |
+            ConvertTo-Json -Compress -Depth 4
+  $r = Invoke-WebRequest -Uri 'http://localhost:18082/api/v1/agent/ticket-query' -Method Post `
+        -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' `
+        -Headers @{ 'X-Correlation-Id'='corr-be-shape-001' } -UseBasicParsing
+  $r.Content
+
+Salida literal:
+  {"traceId":"corr-be-shape-001","ticket":{"lotteryCode":"LOTIN","drawNumber":"QA26-1102","ticketNumber":"9911022000004","series":null,"checkDigit":null},"result":"NOT_AWARDED","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no premiado"}
+
+Lectura:
+  - No aparecen las claves "prize" ni "collectionStatus": se omiten, no se
+    envian como null. Es lo que exige el contrato E1.
+  - "series" y "checkDigit" salen null porque el request no los envio y
+    TicketKey no lleva @JsonInclude(NON_NULL). Es eco del request, no un dato
+    inventado; no afecta el contrato versionado. Se puede alinear en Paso 2.
+  - "message" describe el caso; no se inventa monto.
+  - Este request lo recibio solo el agente: que el WS lo registre como
+    corr-be-shape-001 prueba que el agente propaga X-Correlation-Id.

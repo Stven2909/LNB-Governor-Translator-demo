@@ -1,0 +1,69 @@
+2026-11-22T01:18:08.737487Z	2026-11-22T01:18:08.738Z  INFO 1 --- [worker-poc] [nio-8080-exec-7] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-shape-001] Resultado para boleto 9911022000004: found=true, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:18:08.019678Z	2026-11-22T01:18:08.020Z  INFO 1 --- [worker-poc] [nio-8080-exec-7] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-shape-001] Procesando consulta de boleto: lottery=LOTIN, draw=QA26-1102, ticket=9911022000004
+2026-11-22T01:18:08.000885Z	
+2026-11-22T01:17:54.523600Z	2026-11-22T01:17:54.524Z  INFO 1 --- [worker-poc] [nio-8080-exec-5] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-acc-001] Resultado para boleto 9911022000002: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:17:53.821201Z	2026-11-22T01:17:53.821Z  INFO 1 --- [worker-poc] [nio-8080-exec-5] c.p.w.ticket.AppsScriptTicketClient      : [correlationId=corr-be-acc-001] normalizado LOT?N -> LOTIN para upstream
+2026-11-22T01:17:53.821111Z	2026-11-22T01:17:53.821Z  INFO 1 --- [worker-poc] [nio-8080-exec-5] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-acc-001] Procesando consulta de boleto: lottery=LOT?N, draw=QA26-1102, ticket=9911022000002
+2026-11-22T01:17:53.814728Z	
+2026-11-22T01:17:53.564275Z	2026-11-22T01:17:53.564Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-neg-001] Resultado para boleto 0012345678: found=false, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:17:52.720922Z	2026-11-22T01:17:52.721Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-neg-001] Procesando consulta de boleto: lottery=LNB, draw=2026-10-15, ticket=0012345678
+2026-11-22T01:17:52.690179Z	
+2026-11-22T01:17:01.030737Z	2026-11-22T01:17:01.031Z  INFO 1 --- [worker-poc] [nio-8080-exec-2] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-005] Resultado para boleto 9911022000005: found=false, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:17:00.637445Z	2026-11-22T01:17:00.637Z  INFO 1 --- [worker-poc] [nio-8080-exec-2] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-005] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000005
+2026-11-22T01:17:00.616256Z	
+2026-11-22T01:17:00.391062Z	2026-11-22T01:17:00.391Z  INFO 1 --- [worker-poc] [nio-8080-exec-9] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-004] Resultado para boleto 9911022000004: found=true, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:16:59.805481Z	2026-11-22T01:16:59.806Z  INFO 1 --- [worker-poc] [nio-8080-exec-9] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-004] Procesando consulta de boleto: lottery=LOTIN, draw=QA26-1102, ticket=9911022000004
+2026-11-22T01:16:59.798950Z	
+2026-11-22T01:16:59.621031Z	2026-11-22T01:16:59.621Z  INFO 1 --- [worker-poc] [nio-8080-exec-7] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-003] Resultado para boleto 9911022000003: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:16:59.162384Z	2026-11-22T01:16:59.163Z  INFO 1 --- [worker-poc] [nio-8080-exec-7] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-003] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000003
+2026-11-22T01:16:59.154221Z	
+2026-11-22T01:16:58.865686Z	2026-11-22T01:16:58.866Z  INFO 1 --- [worker-poc] [nio-8080-exec-5] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-002] Resultado para boleto 9911022000002: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:16:58.317952Z	2026-11-22T01:16:58.318Z  INFO 1 --- [worker-poc] [nio-8080-exec-5] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-002] Procesando consulta de boleto: lottery=LOTIN, draw=QA26-1102, ticket=9911022000002
+2026-11-22T01:16:58.310469Z	
+2026-11-22T01:16:58.108779Z	2026-11-22T01:16:58.109Z  INFO 1 --- [worker-poc] [nio-8080-exec-4] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-001] Resultado para boleto 9911022000001: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:16:57.246635Z	2026-11-22T01:16:57.247Z  INFO 1 --- [worker-poc] [nio-8080-exec-4] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-001] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000001
+2026-11-22T01:16:57.215921Z	
+2026-11-22T01:14:27.880682Z	2026-11-22T01:14:27.881Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-005] Resultado para boleto 9911022000005: found=false, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:14:27.521313Z	2026-11-22T01:14:27.521Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-005] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000005
+2026-11-22T01:14:27.513058Z	
+2026-11-22T01:14:27.356575Z	2026-11-22T01:14:27.357Z  INFO 1 --- [worker-poc] [nio-8080-exec-1] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-004] Resultado para boleto 9911022000004: found=true, awarded=false, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:14:26.999517Z	2026-11-22T01:14:26.999Z  INFO 1 --- [worker-poc] [nio-8080-exec-1] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-004] Procesando consulta de boleto: lottery=LOTIN, draw=QA26-1102, ticket=9911022000004
+2026-11-22T01:14:26.991023Z	
+2026-11-22T01:14:26.841320Z	2026-11-22T01:14:26.841Z  INFO 1 --- [worker-poc] [io-8080-exec-10] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-003] Resultado para boleto 9911022000003: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:14:26.509235Z	2026-11-22T01:14:26.509Z  INFO 1 --- [worker-poc] [io-8080-exec-10] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-003] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000003
+2026-11-22T01:14:26.501784Z	
+2026-11-22T01:14:26.379732Z	2026-11-22T01:14:26.380Z  INFO 1 --- [worker-poc] [nio-8080-exec-8] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-002] Resultado para boleto 9911022000002: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:14:25.657981Z	2026-11-22T01:14:25.658Z  INFO 1 --- [worker-poc] [nio-8080-exec-8] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-002] Procesando consulta de boleto: lottery=LOTIN, draw=QA26-1102, ticket=9911022000002
+2026-11-22T01:14:25.651471Z	
+2026-11-22T01:14:25.416842Z	2026-11-22T01:14:25.417Z  INFO 1 --- [worker-poc] [nio-8080-exec-6] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-001] Resultado para boleto 9911022000001: found=true, awarded=true, provenance=SYNTHETIC, source=SEED
+2026-11-22T01:14:23.622054Z	2026-11-22T01:14:23.622Z  INFO 1 --- [worker-poc] [nio-8080-exec-6] c.p.w.ticket.TicketLookupController      : [correlationId=corr-be-e2e-001] Procesando consulta de boleto: lottery=LOTRA, draw=QA26-1102, ticket=9911022000001
+2026-11-22T01:14:23.554756Z	
+2026-11-22T01:13:27.705488Z	
+2026-11-22T01:10:44.407688Z	2026-11-22T01:10:44.408Z  INFO 1 --- [worker-poc] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+2026-11-22T01:10:43.897860Z	2026-11-22T01:10:43.898Z  INFO 1 --- [worker-poc] [ionShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-11-22T01:10:42.129814Z	
+2026-11-22T01:10:40.713811Z	
+2026-11-22T01:10:37.216293Z	STARTUP HTTP probe succeeded after 2 attempts for container "worker-poc-1" on port 8080 path "/actuator/health/readiness".
+2026-11-22T01:10:37.017002Z	2026-11-22T01:10:37.017Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms
+2026-11-22T01:10:37.015387Z	2026-11-22T01:10:37.015Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-22T01:10:37.015230Z	2026-11-22T01:10:37.015Z  INFO 1 --- [worker-poc] [nio-8080-exec-3] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-22T01:10:35.435620Z	2026-11-22T01:10:35.431Z  INFO 1 --- [worker-poc] [           main] c.p.w.config.DeploymentConfigValidator   : Configuracion de despliegue validada: WorkerProperties{governor=MOCK, ingest=PUSH, store=MEMORY, reporter=MOCK, vertex.model=gemini-2.5-flash, vertex.region=us-central1, vertex.promptVersion=governor-v0.2, vertex.timeout=PT5S, jdbc.urlConfigured=false, report.baseUrlConfigured=false, maxUnknownRetries=3, maxReportAttempts=5}
+2026-11-22T01:10:35.225675Z	2026-11-22T01:10:35.225Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : Started WorkerPocApplication in 6.403 seconds (process running for 8.024)
+2026-11-22T01:10:35.215656Z	2026-11-22T01:10:35.215Z  INFO 1 --- [worker-poc] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-11-22T01:10:35.044607Z	2026-11-22T01:10:35.044Z  INFO 1 --- [worker-poc] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-11-22T01:10:34.305281Z	2026-11-22T01:10:34.305Z  INFO 1 --- [worker-poc] [           main] c.p.w.ticket.AppsScriptTicketProperties  : ticket source = APPS_SCRIPT, upstream = https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec
+2026-11-22T01:10:33.016325Z	2026-11-22T01:10:33.016Z  INFO 1 --- [worker-poc] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 2871 ms
+2026-11-22T01:10:32.954952Z	2026-11-22T01:10:32.955Z  INFO 1 --- [worker-poc] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-11-22T01:10:32.954662Z	2026-11-22T01:10:32.954Z  INFO 1 --- [worker-poc] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-22T01:10:32.936511Z	2026-11-22T01:10:32.936Z  INFO 1 --- [worker-poc] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-11-22T01:10:29.929552Z	2026-11-22T01:10:29.929Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : The following 1 profile is active: "carlos"
+2026-11-22T01:10:29.928325Z	2026-11-22T01:10:29.924Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : Starting WorkerPocApplication v0.0.1-SNAPSHOT using Java 21.0.6 with PID 1 (/app/app.jar started by lnb in /app)
+2026-11-22T01:10:29.726030Z	 :: Spring Boot ::                (v4.1.1)
+2026-11-22T01:10:29.725704Z	 =========|_|==============|___/=/_/_/_/
+2026-11-22T01:10:29.725702Z	  '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-11-22T01:10:29.725701Z	 \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-11-22T01:10:29.725700Z	( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-11-22T01:10:29.725698Z	 /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-11-22T01:10:29.725693Z	  .   ____          _            __ _ _
+2026-11-22T01:10:26.904112Z	Starting new instance. Reason: MANUAL_OR_CUSTOMER_MIN_INSTANCE - Instance started because of customer-configured min-instances or manual scaling.
+2026-11-22T01:10:23.617809Z	

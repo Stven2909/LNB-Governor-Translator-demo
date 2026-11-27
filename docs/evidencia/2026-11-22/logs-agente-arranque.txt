@@ -1,0 +1,21 @@
+2026-11-22T01:11:03.921251Z	2026-11-22T01:11:03.921Z  INFO 1 --- [worker-poc] [nio-8080-exec-4] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-11-22T01:11:03.919510Z	2026-11-22T01:11:03.920Z  INFO 1 --- [worker-poc] [nio-8080-exec-4] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-22T01:11:03.919273Z	2026-11-22T01:11:03.919Z  INFO 1 --- [worker-poc] [nio-8080-exec-4] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-22T01:10:59.515625Z	2026-11-22T01:10:59.506Z  INFO 1 --- [worker-poc] [           main] c.p.w.config.DeploymentConfigValidator   : Configuracion de despliegue validada: WorkerProperties{governor=MOCK, ingest=PUSH, store=MEMORY, reporter=MOCK, vertex.model=gemini-2.5-flash, vertex.region=us-central1, vertex.promptVersion=governor-v0.2, vertex.timeout=PT5S, jdbc.urlConfigured=false, report.baseUrlConfigured=false, maxUnknownRetries=3, maxReportAttempts=5}
+2026-11-22T01:10:59.232963Z	2026-11-22T01:10:59.233Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : Started WorkerPocApplication in 8.319 seconds (process running for 10.122)
+2026-11-22T01:10:59.223085Z	2026-11-22T01:10:59.223Z  INFO 1 --- [worker-poc] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-11-22T01:10:59.115685Z	2026-11-22T01:10:59.116Z  INFO 1 --- [worker-poc] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-11-22T01:10:58.152818Z	2026-11-22T01:10:58.152Z  INFO 1 --- [worker-poc] [           main] c.p.w.ticket.AppsScriptTicketProperties  : ticket source = SEED
+2026-11-22T01:10:56.678094Z	2026-11-22T01:10:56.679Z  INFO 1 --- [worker-poc] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 3954 ms
+2026-11-22T01:10:56.630247Z	2026-11-22T01:10:56.631Z  INFO 1 --- [worker-poc] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.24]
+2026-11-22T01:10:56.630027Z	2026-11-22T01:10:56.631Z  INFO 1 --- [worker-poc] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-22T01:10:56.600645Z	2026-11-22T01:10:56.601Z  INFO 1 --- [worker-poc] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-11-22T01:10:52.428814Z	2026-11-22T01:10:52.429Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : No active profile set, falling back to 1 default profile: "default"
+2026-11-22T01:10:52.425847Z	2026-11-22T01:10:52.421Z  INFO 1 --- [worker-poc] [           main] c.p.worker.WorkerPocApplication          : Starting WorkerPocApplication v0.0.1-SNAPSHOT using Java 21.0.6 with PID 1 (/app/app.jar started by lnb in /app)
+2026-11-22T01:10:52.109346Z	 :: Spring Boot ::                (v4.1.1)
+2026-11-22T01:10:52.108635Z	 =========|_|==============|___/=/_/_/_/
+2026-11-22T01:10:52.108633Z	  '  |____| .__|_| |_|_| |_\__, | / / / /
+2026-11-22T01:10:52.108632Z	 \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+2026-11-22T01:10:52.108630Z	( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+2026-11-22T01:10:52.108628Z	 /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+2026-11-22T01:10:52.108620Z	  .   ____          _            __ _ _

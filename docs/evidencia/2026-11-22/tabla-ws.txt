@@ -1,0 +1,39 @@
+TRANSCRIPCION — 5 casos contra el WS directo (sin agente)
+=============================================================================
+Entrada: POST http://localhost:18081/api/v1/tickets/lookup (proxy a caso1-ws)
+Draw: QA26-1102
+Ejecutado: 2026-11-22T01:14:23Z - 01:14:27Z (UTC)
+Revision: caso1-ws-00002-5h8
+
+Funcion usada:
+  function Invoke-Ws {
+    param($Lot,$Draw,$Tkt,$Corr)
+    $body  = @{ lotteryCode=$Lot; drawNumber=$Draw; ticketNumber=$Tkt } | ConvertTo-Json -Compress
+    $bytes = [Text.Encoding]::UTF8.GetBytes($body)
+    $r = Invoke-WebRequest -Uri 'http://localhost:18081/api/v1/tickets/lookup' -Method Post `
+          -Body $bytes -ContentType 'application/json; charset=utf-8' `
+          -Headers @{ 'X-Correlation-Id'=$Corr } -UseBasicParsing
+    $b = $r.Content | ConvertFrom-Json
+    [pscustomobject]@{
+      corr=$Corr; http=[int]$r.StatusCode; echo=$r.Headers['X-Correlation-Id']
+      found=$b.found; awarded=$b.awarded
+      monto=$b.prize.amount; moneda=$b.prize.currency
+      cobro=$b.collectionStatus; prov=$b.provenance; source=$b.source
+    }
+  }
+
+Salida literal:
+-----------------------------------------------------------------------------
+corr            http echo            found awarded monto  moneda cobro  prov      source
+----            ---- ----            ----- ------- -----  ------ -----  ----      ------
+corr-be-e2e-001  200 corr-be-e2e-001  True    True 100.00 USD    UNPAID SYNTHETIC SEED
+corr-be-e2e-002  200 corr-be-e2e-002  True    True 50.00  USD    UNPAID SYNTHETIC SEED
+corr-be-e2e-003  200 corr-be-e2e-003  True    True 120.00 USD    PAID   SYNTHETIC SEED
+corr-be-e2e-004  200 corr-be-e2e-004  True   False                      SYNTHETIC SEED
+corr-be-e2e-005  200 corr-be-e2e-005 False   False                      SYNTHETIC SEED
+
+Lectura:
+  - 5/5 HTTP 200 y eco exacto de X-Correlation-Id.
+  - 001 y 002 premiados UNPAID; 003 premiado PAID (estado de cobro distinto).
+  - 004 encontrado sin premio; 005 no encontrado. Ambos sin prize/collectionStatus.
+  - Provenance=SYNTHETIC y source=SEED en los 5: es la fuente de JD, no Sybase.

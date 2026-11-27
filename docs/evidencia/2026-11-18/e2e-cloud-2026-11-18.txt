@@ -1,0 +1,90 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261118180610
+Username: LAPTOP-012OB43L\steve
+RunAs User: LAPTOP-012OB43L\steve
+Configuration Name: 
+Machine: LAPTOP-012OB43L (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe
+Process ID: 24496
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is C:\Users\steve\Documents\Agentes y Vertex\worker-poc\docs\evidencia\2026-11-18\e2e-cloud-2026-11-18.txt
+PS C:\Users\steve> $agent = "http://localhost:18081"
+PS C:\Users\steve> $uri   = "$agent/api/v1/agent/ticket-query"
+PS C:\Users\steve> Invoke-WebRequest "$agent/actuator/health/readiness" -UseBasicParsing | Select-Object StatusCode
+
+StatusCode
+----------
+       200
+
+
+PS C:\Users\steve> $casos = @(
+  @{ n="premiado";      t="corr-cloud-e2e-001"; b='{"ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"0012345678"}}' },
+  @{ n="no-premiado";   t="corr-cloud-e2e-002"; b='{"ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"0011111111"}}' },
+  @{ n="no-encontrado"; t="corr-cloud-e2e-003"; b='{"ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"9999999999"}}' },
+  @{ n="invalido";      t="corr-cloud-e2e-004"; b='{"ticket":{"lotteryCode":"","drawNumber":"2026-10-15","ticketNumber":"0012345678"}}' }
+)
+PS C:\Users\steve> $casos | ForEach-Object {
+  $hh = @{ "X-Correlation-Id" = $_.t; "X-Request-Id" = $_.t }
+  $r = Call-Api -Uri $uri -Json $_.b -Headers $hh
+  "--- {0}  status={1}" -f $_.n, $r.Status
+  "X-Correlation-Id: {0}" -f $r.Corr
+  "X-Request-Id:     {0}" -f $r.Req
+  $r.Body
+  ""
+}
+--- premiado  status=200
+X-Correlation-Id: corr-cloud-e2e-001
+X-Request-Id:     corr-cloud-e2e-001
+{"traceId":"corr-cloud-e2e-001","ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"0012345678","series":null,"checkDigit":null},"result":"FOUND","prize":{"amount":"50.00","currency":"USD","category":"CASH"},"collectionStatus":"PENDING","provenance":"SYNTHETIC","source":"SEED","message":"Boleto encontrado y premiado"}
+
+--- no-premiado  status=200
+X-Correlation-Id: corr-cloud-e2e-002
+X-Request-Id:     corr-cloud-e2e-002
+{"traceId":"corr-cloud-e2e-002","ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"0011111111","series":null,"checkDigit":null},"result":"NOT_AWARDED","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no premiado"}
+
+--- no-encontrado  status=200
+X-Correlation-Id: corr-cloud-e2e-003
+X-Request-Id:     corr-cloud-e2e-003
+{"traceId":"corr-cloud-e2e-003","ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"9999999999","series":null,"checkDigit":null},"result":"NOT_FOUND","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no encontrado"}
+
+>> TerminatingError(Invoke-WebRequest): "{"traceId":"corr-cloud-e2e-004","code":"INVALID_INPUT","message":"Entrada inválida","errors":["ticket.lotteryCode: lotteryCode es obligatorio"]}"
+--- invalido  status=400
+X-Correlation-Id: corr-cloud-e2e-004
+X-Request-Id:     corr-cloud-e2e-004
+{"traceId":"corr-cloud-e2e-004","code":"INVALID_INPUT","message":"Entrada inválida","errors":["ticket.lotteryCode: lotteryCode es obligatorio"]}
+
+PS C:\Users\steve> "--- control negativo: sin token contra la URL real ---"
+--- control negativo: sin token contra la URL real ---
+PS C:\Users\steve> try {
+  Invoke-WebRequest "https://caso1-agente-qb2mmp3bfa-uc.a.run.app/api/v1/agent/ticket-query" `
+    -Method POST -ContentType 'application/json' -Body '{}' -UseBasicParsing | Out-Null
+  "FALLA: respondio sin token"
+} catch {
+  "status sin token: " + [int]$_.Exception.Response.StatusCode
+}
+>> TerminatingError(Invoke-WebRequest): "
+
+
+403 Forbidden
+
+
+Error: Forbidden
+Your client does not have permission to get URL /api/v1/agent/ticket-query from this server.
+
+
+"
+status sin token: 403
+PS C:\Users\steve> Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261118180613
+**********************

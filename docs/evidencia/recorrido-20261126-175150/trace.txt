@@ -1,0 +1,95 @@
+﻿
+=== Recorrido Caso 1: agente -> WS -> fuente ===
+fecha=2026-11-26T17:51:50.9577141-06:00
+ws=http://localhost:18081 agente=http://localhost:18082 gateway=(no usado)
+esperado: provenance=SYNTHETIC source=SEED
+host=LAPTOP-012OB43L powershell=5.1.26100.10068
+
+--- WS /status http=200
+{"ticketSource":"APPS_SCRIPT","appsScriptUrl":"https://script.google.com/macros/s/AKfycbydXVwCmBLwJGREcjGnJ_iYEDEGmUYJGNKth4dlFQS0-T8IPZm9orID10PoW1afaB8ctA/exec","databaseSource":"Google Apps Script LNB DEV","poolActive":false,"seedEnabled":true,"lastError":"Sybase JDBC deshabilitado por configuraciÃ³n (app.sybase.ticket.enabled=false)","lastQueryError":null,"lastCheck":"2026-11-24T11:23:24.805827830Z"}
+
+--- WS      premiado, cobro pendiente  corr=corr-be-qa-001  http=200
+    X-Correlation-Id: corr-be-qa-001
+    X-Request-Id:     corr-be-qa-001
+{"found":true,"awarded":true,"ticketNumber":"9911022000001","prize":{"amount":"100.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto encontrado y premiado"}
+
+--- AGENTE  premiado, cobro pendiente  corr=corr-be-qa-001  http=200
+    X-Correlation-Id: corr-be-qa-001
+    X-Request-Id:     corr-be-qa-001
+{"traceId":"corr-be-qa-001","ticket":{"lotteryCode":"LOTRA","drawNumber":"QA26-1102","ticketNumber":"9911022000001","series":null,"checkDigit":null},"result":"FOUND","prize":{"amount":"100.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","message":"Boleto encontrado y premiado"}
+
+--- WS      premiado, cobro pendiente  corr=corr-be-qa-002  http=200
+    X-Correlation-Id: corr-be-qa-002
+    X-Request-Id:     corr-be-qa-002
+{"found":true,"awarded":true,"ticketNumber":"9911022000002","prize":{"amount":"50.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto encontrado y premiado"}
+
+--- AGENTE  premiado, cobro pendiente  corr=corr-be-qa-002  http=200
+    X-Correlation-Id: corr-be-qa-002
+    X-Request-Id:     corr-be-qa-002
+{"traceId":"corr-be-qa-002","ticket":{"lotteryCode":"LOTIN","drawNumber":"QA26-1102","ticketNumber":"9911022000002","series":null,"checkDigit":null},"result":"FOUND","prize":{"amount":"50.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","message":"Boleto encontrado y premiado"}
+
+--- WS      premiado y ya cobrado  corr=corr-be-qa-003  http=200
+    X-Correlation-Id: corr-be-qa-003
+    X-Request-Id:     corr-be-qa-003
+{"found":true,"awarded":true,"ticketNumber":"9911022000003","prize":{"amount":"120.00","currency":"USD","category":"CASH"},"collectionStatus":"PAID","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto encontrado y premiado"}
+
+--- AGENTE  premiado y ya cobrado  corr=corr-be-qa-003  http=200
+    X-Correlation-Id: corr-be-qa-003
+    X-Request-Id:     corr-be-qa-003
+{"traceId":"corr-be-qa-003","ticket":{"lotteryCode":"LOTRA","drawNumber":"QA26-1102","ticketNumber":"9911022000003","series":null,"checkDigit":null},"result":"FOUND","prize":{"amount":"120.00","currency":"USD","category":"CASH"},"collectionStatus":"PAID","provenance":"SYNTHETIC","source":"SEED","message":"Boleto encontrado y premiado"}
+
+--- WS      existe sin premio  corr=corr-be-qa-004  http=200
+    X-Correlation-Id: corr-be-qa-004
+    X-Request-Id:     corr-be-qa-004
+{"found":true,"awarded":false,"ticketNumber":"9911022000004","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto sin premio asignado"}
+
+--- AGENTE  existe sin premio  corr=corr-be-qa-004  http=200
+    X-Correlation-Id: corr-be-qa-004
+    X-Request-Id:     corr-be-qa-004
+{"traceId":"corr-be-qa-004","ticket":{"lotteryCode":"LOTIN","drawNumber":"QA26-1102","ticketNumber":"9911022000004","series":null,"checkDigit":null},"result":"NOT_AWARDED","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no premiado"}
+
+--- WS      no existe en la fuente  corr=corr-be-qa-005  http=200
+    X-Correlation-Id: corr-be-qa-005
+    X-Request-Id:     corr-be-qa-005
+{"found":false,"awarded":false,"ticketNumber":"9911022000005","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto no encontrado"}
+
+--- AGENTE  no existe en la fuente  corr=corr-be-qa-005  http=200
+    X-Correlation-Id: corr-be-qa-005
+    X-Request-Id:     corr-be-qa-005
+{"traceId":"corr-be-qa-005","ticket":{"lotteryCode":"LOTRA","drawNumber":"QA26-1102","ticketNumber":"9911022000005","series":null,"checkDigit":null},"result":"NOT_FOUND","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no encontrado"}
+
+--- WS      negativo: la semilla LNB ya no responde  corr=corr-be-qa-006  http=200
+    X-Correlation-Id: corr-be-qa-006
+    X-Request-Id:     corr-be-qa-006
+{"found":false,"awarded":false,"ticketNumber":"0012345678","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto no encontrado"}
+
+--- AGENTE  negativo: la semilla LNB ya no responde  corr=corr-be-qa-006  http=200
+    X-Correlation-Id: corr-be-qa-006
+    X-Request-Id:     corr-be-qa-006
+{"traceId":"corr-be-qa-006","ticket":{"lotteryCode":"LNB","drawNumber":"2026-10-15","ticketNumber":"0012345678","series":null,"checkDigit":null},"result":"NOT_FOUND","provenance":"SYNTHETIC","source":"SEED","message":"Boleto no encontrado"}
+
+--- WS      borde: codigo con tilde normalizado a LOTIN  corr=corr-be-qa-007  http=200
+    X-Correlation-Id: corr-be-qa-007
+    X-Request-Id:     corr-be-qa-007
+{"found":true,"awarded":true,"ticketNumber":"9911022000002","prize":{"amount":"50.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","databaseSource":"Google Apps Script LNB DEV","message":"Boleto encontrado y premiado"}
+
+--- AGENTE  borde: codigo con tilde normalizado a LOTIN  corr=corr-be-qa-007  http=200
+    X-Correlation-Id: corr-be-qa-007
+    X-Request-Id:     corr-be-qa-007
+{"traceId":"corr-be-qa-007","ticket":{"lotteryCode":"LOTÍN","drawNumber":"QA26-1102","ticketNumber":"9911022000002","series":null,"checkDigit":null},"result":"FOUND","prize":{"amount":"50.00","currency":"USD","category":"CASH"},"collectionStatus":"UNPAID","provenance":"SYNTHETIC","source":"SEED","message":"Boleto encontrado y premiado"}
+
+=== RESUMEN ===
+
+corr           caso                                        ws_http ws_found ws_award monto  cobro  agente      gw         resultado
+----           ----                                        ------- -------- -------- -----  -----  ------      --         ---------
+corr-be-qa-001 premiado, cobro pendiente                       200     True     True 100.00 UNPAID FOUND       (no usado) PASS     
+corr-be-qa-002 premiado, cobro pendiente                       200     True     True 50.00  UNPAID FOUND       (no usado) PASS     
+corr-be-qa-003 premiado y ya cobrado                           200     True     True 120.00 PAID   FOUND       (no usado) PASS     
+corr-be-qa-004 existe sin premio                               200     True    False               NOT_AWARDED (no usado) PASS     
+corr-be-qa-005 no existe en la fuente                          200    False    False               NOT_FOUND   (no usado) PASS     
+corr-be-qa-006 negativo: la semilla LNB ya no responde         200    False    False               NOT_FOUND   (no usado) PASS     
+corr-be-qa-007 borde: codigo con tilde normalizado a LOTIN     200     True     True 50.00  UNPAID FOUND       (no usado) PASS     
+
+
+
+=== RECORRIDO OK ===
