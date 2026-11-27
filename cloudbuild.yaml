@@ -65,10 +65,11 @@ substitutions:
   _AR_REPO: cloud-run-source-deploy
   _IMAGE: worker-poc
 
-  # Dos servicios desde la misma imagen. El nombre es estable y visible para el
+  # Servicios desde la misma imagen. El nombre es estable y visible para el
   # equipo: es el que se publica en el acta junto con las URLs.
   _WS_SERVICE: caso1-ws
   _AGENT_SERVICE: caso1-agente
+  _WORKER_SERVICE: caso1-worker
 
   # URL del WS que consume el agente. Vacio = se resuelve en el build con
   # "gcloud run services describe" (requiere run.services.get para la cuenta de
@@ -126,6 +127,7 @@ substitutions:
   #   _AGENT_AUTH_TO_WS:   "false"
   _WS_AUTH_FLAG: no-allow-unauthenticated
   _AGENT_AUTH_FLAG: no-allow-unauthenticated
+  _WORKER_AUTH_FLAG: no-allow-unauthenticated
   _AGENT_AUTH_TO_WS: "true"
 
   # Techo de instancias: limite de costo y de abuso.
@@ -331,7 +333,34 @@ steps:
           --quiet
 
   # ---------------------------------------------------------------------------
-  # 5) URLs y revisiones. Es lo que se copia al acta y a ClickUp: sin estos dos
+  # 5) Despliegue del Worker (Pagaduría: PushController + VertexGovernor).
+  #    No activa el perfil carlos, por lo que expone POST /push para la ingesta
+  #    y el veto restrictivo de eventos PAYMENT_COMMITTED con Vertex AI real.
+  # ---------------------------------------------------------------------------
+  - id: deploy-worker
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        gcloud run deploy '${_WORKER_SERVICE}' \
+          --project='${_TARGET_PROJECT}' \
+          --image='${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
+          --region='${_REGION}' \
+          --platform=managed \
+          --${_WORKER_AUTH_FLAG} \
+          --port=8080 \
+          --service-account='${_AGENT_RUN_SA}' \
+          --max-instances=${_MAX_INSTANCES} \
+          --timeout=60s \
+          --labels=caso=pagaduria,rol=worker,build=${BUILD_ID} \
+          --startup-probe=httpGet.path=/actuator/health/readiness,initialDelaySeconds=5,timeoutSeconds=3,periodSeconds=5,failureThreshold=12 \
+          --set-env-vars="APP_GOVERNOR_MODE=VERTEX,APP_VERTEX_PROJECT_ID=${_TARGET_PROJECT},APP_VERTEX_REGION=${_VERTEX_REGION},APP_VERTEX_MODEL=${_VERTEX_MODEL},APP_STORE_MODE=MEMORY,APP_JDBC_MODE=MOCK,APP_REPORTER_MODE=MOCK,APP_INGEST_MODE=PUSH,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER}" \
+          --quiet
+
+  # ---------------------------------------------------------------------------
+  # 6) URLs y revisiones. Es lo que se copia al acta y a ClickUp: sin estos
   #    datos la evidencia no es verificable por un tercero.
   # ---------------------------------------------------------------------------
   - id: urls
@@ -341,7 +370,7 @@ steps:
       - -c
       - |
         set -euo pipefail
-        for s in '${_WS_SERVICE}' '${_AGENT_SERVICE}'; do
+        for s in '${_WS_SERVICE}' '${_AGENT_SERVICE}' '${_WORKER_SERVICE}'; do
           echo "=== $$s ==="
           gcloud run services describe "$$s" \
             --project='${_TARGET_PROJECT}' \
