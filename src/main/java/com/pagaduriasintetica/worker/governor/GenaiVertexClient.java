@@ -40,7 +40,8 @@ public class GenaiVertexClient implements VertexClient {
                 .location(props.getRegion())
                 .vertexAI(true)
                 .httpOptions(HttpOptions.builder()
-                        .timeout(Math.toIntExact(props.getTimeout().getSeconds()))
+                        // HttpOptions.timeout recibe milisegundos (ver Javadoc del SDK google-genai).
+                        .timeout(Math.toIntExact(props.getTimeout().toMillis()))
                         .retryOptions(HttpRetryOptions.builder()
                                 .attempts(1)
                                 .build())
