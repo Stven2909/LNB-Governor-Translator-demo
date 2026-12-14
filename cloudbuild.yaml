@@ -145,12 +145,26 @@ substitutions:
   _VERTEX_REGION: global
   _VERTEX_MODEL: gemini-3.8-flash
   _TICKET_AGENT_PROVENANCE: SYNTHETIC
+  # Origen declarado en el agente. Vacio en Paso 1; en Paso 2 (Sybase) debe ir en
+  # SYBASE junto con _TICKET_AGENT_PROVENANCE=REAL (DeploymentConfigValidator).
+  _TICKET_AGENT_SOURCE: ""
   _LOG_LEVEL_ROOT: INFO
   _LOG_LEVEL_WORKER: INFO
-  # Fuente sintetica temporal del WS: Apps Script de JD mientras no exista VPN a Sybase.
-  # Solo se inyecta en el paso deploy-ws; el agente sigue hablando HTTP contra el WS.
+  # Fuente sintetica temporal del WS: Apps Script mientras no exista acceso a Sybase.
+  # En Paso 2 se voltea el bloque Sybase sin editar los pasos de despliegue:
+  #   _TICKET_SOURCE=SYBASE, _SYBASE_TICKET_ENABLED=true, _SYBASE_TICKET_SEED_ENABLED=false,
+  #   _SYBASE_TICKET_PROVENANCE=REAL, _ENABLE_VPC=true, _SYBASE_SECRET_NAME=<secreto>,
+  #   _SYBASE_TICKET_URL/USERNAME/TABLE=<valores LNB>, _TICKET_AGENT_PROVENANCE=REAL,
+  #   _TICKET_AGENT_SOURCE=SYBASE.
   _TICKET_SOURCE: APPS_SCRIPT
   _SYNTHETIC_TICKET_URL: 'https://script.google.com/macros/s/AKfycbzIkO_rXffghGamKeW_Oe4lKTd_trKG-8YkTWoKz0-KASj4p8T1hYrqOapuCNzqBBue/exec'
+  _SYBASE_TICKET_ENABLED: "false"
+  _SYBASE_TICKET_SEED_ENABLED: "true"
+  _SYBASE_TICKET_PROVENANCE: SYNTHETIC
+  _SYBASE_TICKET_QUERY_TIMEOUT: 8s
+  _SYBASE_TICKET_URL: ""
+  _SYBASE_TICKET_USERNAME: ""
+  _SYBASE_TICKET_TABLE: ""
 
 # IDENTIDAD DEL BUILD: este archivo NO fija serviceAccount.
 #
@@ -266,6 +280,16 @@ steps:
         if [ -n '${_SYBASE_SECRET_NAME}' ]; then
           SECRET_FLAGS="--set-secrets=APP_SYBASE_TICKET_PASSWORD=${_SYBASE_SECRET_NAME}:latest"
         fi
+        WS_ENV="SPRING_PROFILES_ACTIVE=carlos,APP_SYBASE_TICKET_ENABLED=${_SYBASE_TICKET_ENABLED},APP_SYBASE_TICKET_SEED_ENABLED=${_SYBASE_TICKET_SEED_ENABLED},APP_SYBASE_TICKET_PROVENANCE=${_SYBASE_TICKET_PROVENANCE},APP_SYBASE_TICKET_QUERY_TIMEOUT=${_SYBASE_TICKET_QUERY_TIMEOUT},MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER},APP_TICKET_SOURCE=${_TICKET_SOURCE},APP_TICKET_APPS_SCRIPT_URL=${_SYNTHETIC_TICKET_URL}"
+        if [ -n '${_SYBASE_TICKET_URL}' ]; then
+          WS_ENV="$$WS_ENV,APP_SYBASE_TICKET_URL=${_SYBASE_TICKET_URL}"
+        fi
+        if [ -n '${_SYBASE_TICKET_USERNAME}' ]; then
+          WS_ENV="$$WS_ENV,APP_SYBASE_TICKET_USERNAME=${_SYBASE_TICKET_USERNAME}"
+        fi
+        if [ -n '${_SYBASE_TICKET_TABLE}' ]; then
+          WS_ENV="$$WS_ENV,APP_SYBASE_TICKET_TABLE=${_SYBASE_TICKET_TABLE}"
+        fi
         gcloud run deploy '${_WS_SERVICE}' \
           --project='${_TARGET_PROJECT}' \
           --image='${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
@@ -279,7 +303,7 @@ steps:
           --timeout=60s \
           --labels=caso=caso1,rol=ws,build=${BUILD_ID} \
           --startup-probe=httpGet.path=/actuator/health/readiness,initialDelaySeconds=5,timeoutSeconds=3,periodSeconds=5,failureThreshold=12 \
-          --set-env-vars='SPRING_PROFILES_ACTIVE=carlos,APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=true,APP_SYBASE_TICKET_PROVENANCE=SYNTHETIC,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER},APP_TICKET_SOURCE=${_TICKET_SOURCE},APP_TICKET_APPS_SCRIPT_URL=${_SYNTHETIC_TICKET_URL}' \
+          --set-env-vars="$$WS_ENV" \
           $$VPC_FLAGS \
           $$SECRET_FLAGS \
           --quiet
@@ -317,6 +341,10 @@ steps:
           exit 1
         fi
         echo "WS_URL=$$WS_URL"
+        AGENT_ENV="APP_TICKET_AGENT_MODE=HTTP,APP_TICKET_AGENT_BASE_URL=$$WS_URL,APP_TICKET_AGENT_TIMEOUT=15s,APP_TICKET_AGENT_MODEL_CLIENT=${_TICKET_AGENT_MODEL_CLIENT},APP_VERTEX_PROJECT_ID=${_TARGET_PROJECT},APP_VERTEX_REGION=${_VERTEX_REGION},APP_VERTEX_MODEL=${_VERTEX_MODEL},APP_TICKET_AGENT_REGION=${_VERTEX_REGION},APP_TICKET_AGENT_MODEL=${_VERTEX_MODEL},APP_TICKET_AGENT_PROVENANCE=${_TICKET_AGENT_PROVENANCE},APP_TICKET_AGENT_AUTH_ENABLED=${_AGENT_AUTH_TO_WS},APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=false,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER}"
+        if [ -n '${_TICKET_AGENT_SOURCE}' ]; then
+          AGENT_ENV="$$AGENT_ENV,APP_TICKET_AGENT_SOURCE=${_TICKET_AGENT_SOURCE}"
+        fi
         gcloud run deploy '${_AGENT_SERVICE}' \
           --project='${_TARGET_PROJECT}' \
           --image='${_REGION}-docker.pkg.dev/${_AR_PROJECT}/${_AR_REPO}/${_IMAGE}:${BUILD_ID}' \
@@ -329,7 +357,7 @@ steps:
           --timeout=60s \
           --labels=caso=caso1,rol=agente,build=${BUILD_ID} \
           --startup-probe=httpGet.path=/actuator/health/readiness,initialDelaySeconds=5,timeoutSeconds=3,periodSeconds=5,failureThreshold=12 \
-          --set-env-vars="APP_TICKET_AGENT_MODE=HTTP,APP_TICKET_AGENT_BASE_URL=$$WS_URL,APP_TICKET_AGENT_TIMEOUT=15s,APP_TICKET_AGENT_MODEL_CLIENT=${_TICKET_AGENT_MODEL_CLIENT},APP_VERTEX_PROJECT_ID=${_TARGET_PROJECT},APP_VERTEX_REGION=${_VERTEX_REGION},APP_VERTEX_MODEL=${_VERTEX_MODEL},APP_TICKET_AGENT_REGION=${_VERTEX_REGION},APP_TICKET_AGENT_MODEL=${_VERTEX_MODEL},APP_TICKET_AGENT_PROVENANCE=${_TICKET_AGENT_PROVENANCE},APP_TICKET_AGENT_AUTH_ENABLED=${_AGENT_AUTH_TO_WS},APP_SYBASE_TICKET_ENABLED=false,APP_SYBASE_TICKET_SEED_ENABLED=false,MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=${_ACTUATOR_EXPOSURE},LOG_LEVEL_ROOT=${_LOG_LEVEL_ROOT},LOG_LEVEL_WORKER=${_LOG_LEVEL_WORKER}" \
+          --set-env-vars="$$AGENT_ENV" \
           --quiet
 
   # ---------------------------------------------------------------------------
