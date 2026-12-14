@@ -286,5 +286,52 @@ class TicketLookupControllerTest {
                 .andExpect(jsonPath("$.error").value("DATA_INTEGRITY_ERROR"))
                 .andExpect(jsonPath("$.correlationId").value("corr-integrity-test"));
     }
+
+    @Test
+    @DisplayName("Sybase Timeout: devuelve 504 GATEWAY_TIMEOUT con code WS_TIMEOUT y eco de correlación")
+    void sybaseTimeout_devuelve504() throws Exception {
+        TicketLookupService mockService = Mockito.mock(TicketLookupService.class);
+        when(mockService.lookup(any(), any()))
+                .thenThrow(new SybaseTimeoutException("Timeout al ejecutar consulta en Sybase (8s)"));
+
+        TicketLookupController controller = new TicketLookupController(mockService);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        Map<String, Object> body = Map.of(
+                "lotteryCode", "LNB",
+                "drawNumber", "2026-10-15",
+                "ticketNumber", "0012345678"
+        );
+
+        mockMvc.perform(post("/api/v1/tickets/lookup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "corr-sybase-504")
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isGatewayTimeout())
+                .andExpect(header().string("X-Correlation-Id", "corr-sybase-504"))
+                .andExpect(header().string("X-Request-Id", "corr-sybase-504"))
+                .andExpect(jsonPath("$.code").value("WS_TIMEOUT"))
+                .andExpect(jsonPath("$.message").value("Timeout al consultar Sybase"))
+                .andExpect(jsonPath("$.correlationId").value("corr-sybase-504"));
+    }
+
+    @Test
+    @DisplayName("Invariante JSON: NOT_FOUND omite prize y collectionStatus en el payload HTTP")
+    void notFound_omitePrizeYCollectionStatusEnJson() throws Exception {
+        Map<String, Object> body = Map.of(
+                "lotteryCode", "LNB",
+                "drawNumber", "2026-10-15",
+                "ticketNumber", "9999999999"
+        );
+
+        mockMvcWithSeed.perform(post("/api/v1/tickets/lookup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "corr-omit-nf")
+                        .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.found").value(false))
+                .andExpect(jsonPath("$.prize").doesNotExist())
+                .andExpect(jsonPath("$.collectionStatus").doesNotExist());
+    }
 }
 

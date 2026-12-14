@@ -2,6 +2,7 @@ package com.pagaduriasintetica.worker.config;
 
 import com.pagaduriasintetica.worker.agent.tool.TicketAgentProperties;
 import com.pagaduriasintetica.worker.ticket.SybaseTicketProperties;
+import com.pagaduriasintetica.worker.ticket.SybaseTicketRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -86,10 +87,14 @@ public class DeploymentConfigValidator implements ApplicationRunner {
      * tabla, que es una configuracion que no puede responder.</p>
      */
     void validateSybaseTicketTable() {
-        if (sybaseTicket.isEnabled() && normalize(sybaseTicket.getTableName()).isEmpty()) {
+        String tableName = normalize(sybaseTicket.getTableName());
+        if (sybaseTicket.isEnabled() && tableName.isEmpty()) {
             throw new IllegalStateException(
                     "app.sybase.ticket.enabled=true exige app.sybase.ticket.table-name: "
                             + "definir la tabla/vista autorizada de Sybase confirmada por IT LNB.");
+        }
+        if (sybaseTicket.isEnabled() || !tableName.isEmpty()) {
+            SybaseTicketRepository.validateSafeTableName(sybaseTicket.getTableName());
         }
     }
 

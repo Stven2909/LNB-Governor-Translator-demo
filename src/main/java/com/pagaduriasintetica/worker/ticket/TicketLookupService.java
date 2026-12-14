@@ -45,7 +45,7 @@ public class TicketLookupService {
             return appsScriptClient.findTicket(key, correlationId);
         }
 
-        return repository.findTicket(key.lotteryCode(), key.drawNumber(), key.ticketNumber());
+        return repository.findTicket(key);
     }
 
     public Map<String, Object> getPoolStatus() {

@@ -1,22 +1,31 @@
 package com.pagaduriasintetica.worker.ticket;
 
+import com.pagaduriasintetica.worker.contract.ticket.TicketKey;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.StringUtils;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.SocketTimeoutException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLTimeoutException;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 @Repository
 public class SybaseTicketRepository {
@@ -24,6 +33,9 @@ public class SybaseTicketRepository {
     private static final Logger log = LoggerFactory.getLogger(SybaseTicketRepository.class);
 
     public static final String DATABASE_SOURCE_LABEL = "Sybase ASE LNB DEV";
+    private static final int DEFAULT_QUERY_TIMEOUT_SECONDS = 8;
+    private static final Pattern SAFE_TABLE_NAME_PATTERN =
+            Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*){0,2}$");
 
     private final SybaseTicketProperties properties;
     private final AtomicReference<DataSource> dataSourceRef = new AtomicReference<>();
@@ -32,9 +44,65 @@ public class SybaseTicketRepository {
     private final AtomicReference<String> lastQueryError = new AtomicReference<>(null);
     private final AtomicReference<Instant> lastCheck = new AtomicReference<>(Instant.now());
 
+    @Autowired
     public SybaseTicketRepository(SybaseTicketProperties properties) {
         this.properties = properties;
+        validateConfiguredTableNameIfPresent();
         initPoolAsync();
+    }
+
+    /** Constructor para pruebas unitarias con DataSource inyectado sin depender de jconn4 ni red. */
+    SybaseTicketRepository(SybaseTicketProperties properties, DataSource dataSource) {
+        this.properties = properties;
+        validateConfiguredTableNameIfPresent();
+        if (dataSource != null) {
+            this.dataSourceRef.set(dataSource);
+            this.poolInitialized.set(true);
+            this.poolError.set(null);
+        } else {
+            this.poolError.set("Sybase JDBC deshabilitado por configuración (app.sybase.ticket.enabled=false)");
+        }
+    }
+
+    private void validateConfiguredTableNameIfPresent() {
+        if (StringUtils.hasText(properties.getTableName())) {
+            validateSafeTableName(properties.getTableName());
+        }
+    }
+
+    /**
+     * Valida que el nombre de tabla/vista de Sybase sea un identificador SQL seguro
+     * (ej. {@code LOTTERY_TICKETS}, {@code dbo.LOTTERY_TICKETS} o {@code db.dbo.LOTTERY_TICKETS}).
+     */
+    public static String validateSafeTableName(String tableName) {
+        String normalized = tableName == null ? "" : tableName.trim();
+        if (normalized.isEmpty()) {
+            throw new IllegalStateException(
+                    "app.sybase.ticket.enabled=true exige app.sybase.ticket.table-name: "
+                            + "definir la tabla/vista autorizada de Sybase confirmada por IT LNB.");
+        }
+        if (!SAFE_TABLE_NAME_PATTERN.matcher(normalized).matches()) {
+            throw new IllegalStateException(
+                    "app.sybase.ticket.table-name inválido (solo identificadores SQL permitidos): '"
+                            + normalized + "'");
+        }
+        return normalized;
+    }
+
+    HikariConfig buildHikariConfig(String driverClass, String jdbcUrl, boolean readOnly) {
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(jdbcUrl);
+        if (StringUtils.hasText(driverClass)) {
+            config.setDriverClassName(driverClass);
+        }
+        config.setUsername(properties.getUsername());
+        config.setPassword(properties.getPassword());
+        config.setMaximumPoolSize(properties.getPoolSize());
+        config.setConnectionTimeout(properties.getConnectionTimeout().toMillis());
+        config.setInitializationFailTimeout(properties.getInitializationFailTimeout().toMillis());
+        config.setReadOnly(readOnly);
+        config.setPoolName("SybaseTicketPool-Carlos");
+        return config;
     }
 
     private void initPoolAsync() {
@@ -60,17 +128,7 @@ public class SybaseTicketRepository {
                     return;
                 }
 
-                HikariConfig config = new HikariConfig();
-                config.setJdbcUrl(jdbcUrl);
-                config.setDriverClassName(driverClass);
-                config.setUsername(properties.getUsername());
-                config.setPassword(properties.getPassword());
-                config.setMaximumPoolSize(properties.getPoolSize());
-                config.setConnectionTimeout(properties.getConnectionTimeout().toMillis());
-                config.setInitializationFailTimeout(properties.getInitializationFailTimeout().toMillis());
-                config.setPoolName("SybaseTicketPool-Carlos");
-
-                HikariDataSource ds = new HikariDataSource(config);
+                HikariDataSource ds = createHikariDataSourceWithReadOnlyFallback(driverClass, jdbcUrl);
                 dataSourceRef.set(ds);
                 poolInitialized.set(true);
                 poolError.set(null);
@@ -87,17 +145,44 @@ public class SybaseTicketRepository {
         });
     }
 
+    private HikariDataSource createHikariDataSourceWithReadOnlyFallback(String driverClass, String jdbcUrl) {
+        try {
+            return new HikariDataSource(buildHikariConfig(driverClass, jdbcUrl, true));
+        } catch (Exception ex) {
+            if (containsCause(ex, SQLFeatureNotSupportedException.class)) {
+                log.warn("Driver JDBC no soporta HikariConfig.setReadOnly(true); inicializando pool sin readOnly a nivel pool: {}", ex.getMessage());
+                return new HikariDataSource(buildHikariConfig(driverClass, jdbcUrl, false));
+            }
+            throw ex;
+        }
+    }
+
     public TicketLookupResponse findTicket(String lotteryCode, String drawNumber, String ticketNumber) {
+        return findTicket(new TicketKey(lotteryCode, drawNumber, ticketNumber, null, null));
+    }
+
+    public TicketLookupResponse findTicket(TicketKey key) {
+        if (key == null) {
+            throw new IllegalArgumentException("TicketKey no puede ser nula");
+        }
         lastCheck.set(Instant.now());
+
+        String lotteryCode = key.lotteryCode();
+        String drawNumber = key.drawNumber();
+        String ticketNumber = key.ticketNumber();
 
         // 1. Intentar consulta JDBC real si el pool está operativo
         DataSource ds = dataSourceRef.get();
         if (ds != null && poolInitialized.get()) {
+            String safeTableName = validateSafeTableName(properties.getTableName());
+            int queryTimeoutSeconds = resolveQueryTimeoutSeconds();
             try (Connection conn = ds.getConnection()) {
+                enforceReadOnlySafely(conn);
                 String sql = "SELECT ticket_number, awarded, prize_amount, prize_currency, prize_category, collection_status " +
-                             "FROM " + properties.getTableName() + " " +
+                             "FROM " + safeTableName + " " +
                              "WHERE lottery_code = ? AND draw_number = ? AND ticket_number = ?";
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setQueryTimeout(queryTimeoutSeconds);
                     ps.setString(1, lotteryCode);
                     ps.setString(2, drawNumber);
                     ps.setString(3, ticketNumber);
@@ -124,9 +209,9 @@ public class SybaseTicketRepository {
                                     throw ex;
                                 }
                             } else {
+                                // Invariante: en NOT_AWARDED omitir prize y collectionStatus
                                 return TicketLookupResponse.notAwarded(
                                         rs.getString("ticket_number"),
-                                        collectionStatus,
                                         "REAL",
                                         "SYBASE",
                                         DATABASE_SOURCE_LABEL
@@ -142,7 +227,12 @@ public class SybaseTicketRepository {
                         }
                     }
                 }
+            } catch (SQLTimeoutException e) {
+                throw handleQueryTimeout(e);
             } catch (SQLException e) {
+                if (isTimeoutSqlException(e)) {
+                    throw handleQueryTimeout(e);
+                }
                 String queryErrMsg = "Fallo al ejecutar consulta en Sybase: " + e.getMessage();
                 lastQueryError.set(queryErrMsg);
                 log.error("Consulta JDBC a Sybase falló: {}", e.getMessage());
@@ -162,6 +252,58 @@ public class SybaseTicketRepository {
         throw new SybaseDatabaseUnavailableException(
                 "Pool Sybase no disponible (pool no inicializado). Detalle: " + poolError.get()
         );
+    }
+
+    private void enforceReadOnlySafely(Connection conn) throws SQLException {
+        try {
+            conn.setReadOnly(true);
+        } catch (SQLFeatureNotSupportedException e) {
+            log.warn("Driver JDBC no soporta conn.setReadOnly(true); continuando con SELECT parametrizado: {}", e.getMessage());
+        }
+    }
+
+    private int resolveQueryTimeoutSeconds() {
+        Duration timeout = properties.getQueryTimeout();
+        if (timeout == null || timeout.isZero() || timeout.isNegative()) {
+            return DEFAULT_QUERY_TIMEOUT_SECONDS;
+        }
+        return (int) Math.max(1L, Math.ceil(timeout.toMillis() / 1000.0));
+    }
+
+    private SybaseTimeoutException handleQueryTimeout(SQLException e) {
+        String timeoutMsg = "Timeout al ejecutar consulta en Sybase (" + resolveQueryTimeoutSeconds() + "s): " + e.getMessage();
+        lastQueryError.set(timeoutMsg);
+        log.error("Timeout JDBC consultando Sybase (sin fallback a semilla): {}", e.getMessage());
+        return new SybaseTimeoutException(timeoutMsg, e);
+    }
+
+    private static boolean isTimeoutSqlException(SQLException e) {
+        if (containsCause(e, SQLTimeoutException.class)
+                || containsCause(e, SocketTimeoutException.class)
+                || containsCause(e, TimeoutException.class)) {
+            return true;
+        }
+        String sqlState = e.getSQLState();
+        if ("JZ0T2".equalsIgnoreCase(sqlState) || "HYT00".equalsIgnoreCase(sqlState) || "HYT01".equalsIgnoreCase(sqlState)) {
+            return true;
+        }
+        String message = e.getMessage();
+        if (message != null) {
+            String lower = message.toLowerCase();
+            return lower.contains("timed out") || lower.contains("timeout");
+        }
+        return false;
+    }
+
+    private static boolean containsCause(Throwable error, Class<? extends Throwable> targetType) {
+        Throwable current = error;
+        while (current != null) {
+            if (targetType.isInstance(current)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private TicketLookupResponse resolveAuthorizedSeed(String lotteryCode, String drawNumber, String ticketNumber) {

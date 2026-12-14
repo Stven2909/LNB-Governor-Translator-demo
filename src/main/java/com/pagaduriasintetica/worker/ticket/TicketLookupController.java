@@ -105,6 +105,13 @@ public class TicketLookupController {
                     "message", "Fallo al consultar Apps Script: " + e.getMessage(),
                     "correlationId", correlationId
             ));
+        } catch (SybaseTimeoutException e) {
+            log.error("[correlationId={}] Timeout consultando Sybase (HTTP 504 WS_TIMEOUT): {}", correlationId, e.getMessage());
+            return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(Map.of(
+                    "code", "WS_TIMEOUT",
+                    "message", "Timeout al consultar Sybase",
+                    "correlationId", correlationId
+            ));
         } catch (SybaseDatabaseUnavailableException e) {
             log.error("[correlationId={}] Fallo seguro (Fail Closed - Pool Sybase no disponible): {}", correlationId, e.getMessage());
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(

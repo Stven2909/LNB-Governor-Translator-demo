@@ -18,6 +18,7 @@ public class SybaseTicketProperties {
     private int poolSize = 5;
     private Duration connectionTimeout = Duration.ofSeconds(3);
     private Duration initializationFailTimeout = Duration.ofSeconds(10);
+    private Duration queryTimeout = Duration.ofSeconds(8);
     // Sin default: la tabla/vista real de Sybase la confirma IT LNB. Con enabled=true se exige
     // APP_SYBASE_TICKET_TABLE y el validador de arranque falla si viene vacia.
     private String tableName = "";
@@ -49,6 +50,9 @@ public class SybaseTicketProperties {
 
     public Duration getInitializationFailTimeout() { return initializationFailTimeout; }
     public void setInitializationFailTimeout(Duration initializationFailTimeout) { this.initializationFailTimeout = initializationFailTimeout; }
+
+    public Duration getQueryTimeout() { return queryTimeout; }
+    public void setQueryTimeout(Duration queryTimeout) { this.queryTimeout = queryTimeout; }
 
     public String getTableName() { return tableName; }
     public void setTableName(String tableName) { this.tableName = tableName; }

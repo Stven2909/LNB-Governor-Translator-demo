@@ -104,4 +104,32 @@ class DeploymentConfigValidatorTest {
     void configuracionPorDefectoArranca() {
         assertDoesNotThrow(this::run);
     }
+
+    @Test
+    void tablaSybaseInvalidaConPoolHabilitadoFallaAlArrancar() {
+        environment.setActiveProfiles(DeploymentConfigValidator.WS_PROFILE);
+        sybase.setEnabled(true);
+        sybase.setTableName("LOTTERY_TICKETS; DROP TABLE USERS");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, this::run);
+        assertTrue(error.getMessage().contains("table-name inválido"), error.getMessage());
+    }
+
+    @Test
+    void tablaSybaseInvalidaAunquePoolApagadoFallaAlArrancar() {
+        sybase.setEnabled(false);
+        sybase.setTableName("LOTTERY_TICKETS WHERE 1=1");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class, this::run);
+        assertTrue(error.getMessage().contains("table-name inválido"), error.getMessage());
+    }
+
+    @Test
+    void tablaSybaseConEsquemaValidoArranca() {
+        environment.setActiveProfiles(DeploymentConfigValidator.WS_PROFILE);
+        sybase.setEnabled(true);
+        sybase.setTableName("dbo.LOTTERY_TICKETS");
+
+        assertDoesNotThrow(this::run);
+    }
 }
